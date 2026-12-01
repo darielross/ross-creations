@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Inicio</title>
+  <meta name="description" content="Flores, detalles y accesorios. Mira el catálogo y pide por WhatsApp.">
+  <meta name="theme-color" content="#F8BBD0">
+  <link rel="icon" href="img/icono.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/estilos.css">
+</head>
+<body>
+  <main>
+    <section class="portada">
+      <div class="contenedor">
+        <h1 id="titulo-tienda"></h1>
+        <p id="frase-tienda"></p>
+        <a class="boton" id="boton-whatsapp" target="_blank" rel="noopener">Escríbenos por WhatsApp</a>
+      </div>
+    </section>
+
+    <section class="seccion">
+      <div class="contenedor">
+        <div class="categorias" id="categorias"></div>
+      </div>
+    </section>
+
+    <section class="seccion">
+      <div class="contenedor">
+        <div class="seccion-titulo"><h2>Destacados</h2></div>
+        <div class="cuadricula" id="destacados"><p class="cargando">Cargando…</p></div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module">
+    import { NOMBRE_TIENDA, FRASE_TIENDA, WHATSAPP, CATEGORIAS } from './js/config.js';
+    import { obtenerProductos, sesionAdmin, esc, enlace } from './js/datos.js';
+    import { montarMarco, cuadricula, ICONO_WHATSAPP, mensajeError } from './js/comun.js';
+
+    montarMarco('inicio');
+    document.title = NOMBRE_TIENDA;
+    document.getElementById('titulo-tienda').textContent = NOMBRE_TIENDA;
+    document.getElementById('frase-tienda').textContent = FRASE_TIENDA;
+    const wa = document.getElementById('boton-whatsapp');
+    wa.href = `https://wa.me/${WHATSAPP}`;
+    wa.insertAdjacentHTML('afterbegin', ICONO_WHATSAPP);
+
+    document.getElementById('categorias').innerHTML = CATEGORIAS.map((c) => `
+      <a class="tarjeta-categoria" href="${enlace('categoria.html?c=' + c.slug)}">
+        <div><strong>${esc(c.nombre)}</strong><span>${esc(c.texto)}</span></div>
+        <span class="flecha" aria-hidden="true">→</span>
+      </a>`).join('');
+
+    const caja = document.getElementById('destacados');
+    try {
+      const [productos, admin] = await Promise.all([obtenerProductos(), sesionAdmin().catch(() => null)]);
+      let lista = productos.filter((p) => p.disponible && p.destacado);
+      if (!lista.length) lista = productos.filter((p) => p.disponible).slice(0, 8);
+      caja.innerHTML = lista.length
+        ? cuadricula(lista, !!admin)
+        : '<p class="vacio">Muy pronto verás aquí nuestros productos.</p>';
+    } catch (e) {
+      mensajeError(caja, e);
+    }
+  </script>
+</body>
+</html>

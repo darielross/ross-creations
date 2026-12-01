@@ -1,0 +1,95 @@
+// Acceso a los datos: productos, categorías y sesión.
+// Con ?demo en la dirección usa productos de ejemplo (sirve para probar sin Supabase).
+import { SUPABASE_URL, SUPABASE_KEY, CATEGORIAS } from './config.js';
+
+export const MODO_DEMO = new URLSearchParams(location.search).has('demo');
+
+let clientePromesa = null;
+export function cliente() {
+  if (!clientePromesa) {
+    clientePromesa = import('https://esm.sh/@supabase/supabase-js@2').then(({ createClient }) =>
+      createClient(SUPABASE_URL, SUPABASE_KEY)
+    );
+  }
+  return clientePromesa;
+}
+
+async function demo() {
+  return import('./demo.js');
+}
+
+// ---------- Lectura pública ----------
+
+export async function obtenerCategorias() {
+  if (MODO_DEMO) return (await demo()).CATEGORIAS_DEMO;
+  const sb = await cliente();
+  const { data, error } = await sb.from('categorias').select('*').order('orden');
+  if (error) throw error;
+  return data;
+}
+
+export async function obtenerProductos() {
+  if (MODO_DEMO) return (await demo()).PRODUCTOS_DEMO;
+  const sb = await cliente();
+  const { data, error } = await sb
+    .from('productos')
+    .select('*')
+    .order('creado', { ascending: false });
+  if (error) throw error;
+  return data;
+}
+
+export async function obtenerProducto(codigo) {
+  if (MODO_DEMO) return (await demo()).PRODUCTOS_DEMO.find((p) => p.codigo === codigo) || null;
+  const sb = await cliente();
+  const { data, error } = await sb.from('productos').select('*').eq('codigo', codigo).maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
+// ---------- Sesión ----------
+
+export async function sesionAdmin() {
+  if (MODO_DEMO) return null;
+  const sb = await cliente();
+  const { data } = await sb.auth.getSession();
+  const usuario = data.session?.user;
+  if (!usuario) return null;
+  const { data: fila } = await sb.from('admins').select('user_id').eq('user_id', usuario.id).maybeSingle();
+  return fila ? usuario : null;
+}
+
+// ---------- Utilidades ----------
+
+export function categoriaPorSlug(slug) {
+  return CATEGORIAS.find((c) => c.slug === slug) || null;
+}
+
+export function categoriaPorNombre(nombre) {
+  return CATEGORIAS.find((c) => c.nombre === nombre) || null;
+}
+
+const formato = new Intl.NumberFormat('es-DO', { maximumFractionDigits: 0 });
+export function precio(valor) {
+  return 'RD$ ' + formato.format(Number(valor) || 0);
+}
+
+export function esc(texto) {
+  return String(texto ?? '').replace(/[&<>"']/g, (c) => (
+    { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+  ));
+}
+
+// Mantiene ?demo al navegar entre páginas en modo de prueba.
+export function enlace(ruta) {
+  if (!MODO_DEMO) return ruta;
+  return ruta + (ruta.includes('?') ? '&' : '?') + 'demo';
+}
+
+export const FOTO_VACIA =
+  'data:image/svg+xml;utf8,' +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400"><rect width="400" height="400" fill="#FCE4EC"/>' +
+      '<g fill="none" stroke="#C9789A" stroke-width="10" stroke-linecap="round"><circle cx="200" cy="170" r="46"/>' +
+      '<path d="M200 216v90M200 270c-30-6-48-24-56-44M200 260c30-6 48-24 56-44"/></g></svg>'
+  );

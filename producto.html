@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Producto</title>
+  <meta name="theme-color" content="#FFF7FA">
+  <link rel="icon" href="img/icono.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/estilos.css">
+</head>
+<body>
+  <main class="contenedor" id="contenido"><p class="cargando">Cargando…</p></main>
+
+  <script type="module">
+    import { NOMBRE_TIENDA, WHATSAPP } from './js/config.js';
+    import { obtenerProducto, obtenerCategorias, sesionAdmin, categoriaPorNombre, esc, precio, enlace, FOTO_VACIA } from './js/datos.js';
+    import { montarMarco, ICONO_WHATSAPP } from './js/comun.js';
+
+    const codigo = new URLSearchParams(location.search).get('c');
+    const contenido = document.getElementById('contenido');
+
+    let producto = null, categorias = [], admin = null;
+    try {
+      [producto, categorias, admin] = await Promise.all([
+        codigo ? obtenerProducto(codigo) : null,
+        obtenerCategorias(),
+        sesionAdmin().catch(() => null),
+      ]);
+    } catch (e) {
+      console.error(e);
+    }
+
+    const sub = producto && categorias.find((c) => c.id === producto.subcategoria_id);
+    const cat = sub && categoriaPorNombre(sub.categoria);
+    montarMarco(cat ? cat.slug : '');
+
+    if (!producto) {
+      contenido.innerHTML = `<p class="vacio">Este producto no existe o ya no está disponible.<br><br>
+        <a class="boton" href="${enlace('index.html')}">Ver el catálogo</a></p>`;
+    } else {
+      document.title = `${producto.nombre} · ${NOMBRE_TIENDA}`;
+      const fotos = producto.fotos?.length ? producto.fotos : [FOTO_VACIA];
+
+      contenido.innerHTML = `
+        <article class="ficha">
+          <div class="galeria">
+            <div class="galeria-pista" id="pista">
+              ${fotos.map((f, i) => `<img src="${esc(f)}" alt="${esc(producto.nombre)} · foto ${i + 1}" ${i ? 'loading="lazy"' : ''} width="800" height="800">`).join('')}
+            </div>
+            ${fotos.length > 1 ? `<div class="puntos" id="puntos">${fotos.map((_, i) =>
+              `<button aria-label="Foto ${i + 1}" aria-current="${i === 0}"></button>`).join('')}</div>` : ''}
+          </div>
+
+          <div>
+            <div class="migas">
+              ${cat ? `<a href="${enlace('categoria.html?c=' + cat.slug)}">${esc(cat.nombre)}</a> · ` : ''}${sub ? esc(sub.nombre) : ''}
+            </div>
+            <h1>${esc(producto.nombre)}</h1>
+            <div class="precio-grande">${precio(producto.precio)}</div>
+            ${producto.descripcion ? `<p class="descripcion">${esc(producto.descripcion)}</p>` : ''}
+
+            ${!producto.disponible ? '<p class="no-disponible">Este producto está agotado por ahora. Escríbenos y te avisamos cuando vuelva.</p>' : ''}
+
+            ${producto.personalizable ? `
+              <div class="campo">
+                <label for="personalizacion">Personalización</label>
+                <textarea id="personalizacion" maxlength="300" placeholder="Ej.: nombre, mensaje para la tarjeta, colores"></textarea>
+                <span class="ayuda">Se agrega a tu mensaje de WhatsApp.</span>
+              </div>` : ''}
+
+            <a class="boton boton-ancho" id="pedir" target="_blank" rel="noopener">${ICONO_WHATSAPP} Pedir por WhatsApp</a>
+            <p class="ayuda" style="text-align:center;margin-top:.6rem">Código ${esc(producto.codigo)}</p>
+            ${admin ? `<a class="boton boton-claro boton-ancho" style="margin-top:.5rem" href="admin.html#editar=${encodeURIComponent(producto.codigo)}">Editar este producto</a>` : ''}
+          </div>
+        </article>`;
+
+      // Botón de WhatsApp con el mensaje armado
+      const pedir = document.getElementById('pedir');
+      const campo = document.getElementById('personalizacion');
+      const armarEnlace = () => {
+        const urlProducto = location.href.split('#')[0].replace(/[?&]demo\b/, '');
+        let texto = `Hola, quiero pedir: ${producto.codigo} · ${producto.nombre} (${precio(producto.precio)})`;
+        if (campo && campo.value.trim()) texto += `\nPersonalización: ${campo.value.trim()}`;
+        texto += `\n${urlProducto}`;
+        pedir.href = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(texto)}`;
+      };
+      armarEnlace();
+      campo?.addEventListener('input', armarEnlace);
+
+      // Puntos de la galería
+      const pista = document.getElementById('pista');
+      const puntos = document.getElementById('puntos');
+      if (puntos) {
+        const botones = [...puntos.children];
+        botones.forEach((b, i) => b.addEventListener('click', () =>
+          pista.scrollTo({ left: i * pista.clientWidth, behavior: 'smooth' })));
+        pista.addEventListener('scroll', () => {
+          const i = Math.round(pista.scrollLeft / pista.clientWidth);
+          botones.forEach((b, j) => b.setAttribute('aria-current', String(i === j)));
+        }, { passive: true });
+      }
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Catálogo</title>
+  <meta name="theme-color" content="#FFF7FA">
+  <link rel="icon" href="img/icono.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/estilos.css">
+</head>
+<body>
+  <main class="contenedor">
+    <div class="barra-filtros">
+      <h1 id="titulo">Catálogo</h1>
+      <input class="buscador" id="buscador" type="search" placeholder="Buscar productos" aria-label="Buscar productos" autocomplete="off">
+      <div class="fila-chips" id="chips" role="group" aria-label="Subcategorías"></div>
+      <div class="fila-orden">
+        <span id="conteo"></span>
+        <label>Ordenar
+          <select id="orden">
+            <option value="nuevos">Más nuevos</option>
+            <option value="menor">Precio: menor a mayor</option>
+            <option value="mayor">Precio: mayor a menor</option>
+          </select>
+        </label>
+      </div>
+    </div>
+    <div class="cuadricula" id="lista"><p class="cargando">Cargando…</p></div>
+  </main>
+
+  <script type="module">
+    import { NOMBRE_TIENDA } from './js/config.js';
+    import { obtenerProductos, obtenerCategorias, sesionAdmin, categoriaPorSlug, esc } from './js/datos.js';
+    import { montarMarco, cuadricula, mensajeError } from './js/comun.js';
+
+    const params = new URLSearchParams(location.search);
+    const slug = params.get('c') || 'todos';
+    const categoria = categoriaPorSlug(slug);           // null = todas las categorías
+    montarMarco(categoria ? categoria.slug : 'buscar');
+
+    const titulo = categoria ? categoria.nombre : 'Buscar';
+    document.title = `${titulo} · ${NOMBRE_TIENDA}`;
+    document.getElementById('titulo').textContent = titulo;
+
+    const lista = document.getElementById('lista');
+    const chips = document.getElementById('chips');
+    const buscador = document.getElementById('buscador');
+    const orden = document.getElementById('orden');
+    const conteo = document.getElementById('conteo');
+    if (params.get('buscar')) buscador.focus();
+    buscador.value = params.get('q') || '';
+
+    const sinAcentos = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+    let productos = [], subcategorias = [], subActiva = null, esAdmin = false;
+
+    try {
+      const [todos, cats, admin] = await Promise.all([obtenerProductos(), obtenerCategorias(), sesionAdmin().catch(() => null)]);
+      esAdmin = !!admin;
+      subcategorias = cats.filter((c) => c.visible && (!categoria || c.categoria === categoria.nombre));
+      const ids = new Set(subcategorias.map((c) => c.id));
+      productos = todos.filter((p) => p.disponible && ids.has(p.subcategoria_id));
+      pintarChips();
+      pintar();
+    } catch (e) {
+      mensajeError(lista, e);
+    }
+
+    function pintarChips() {
+      const conProductos = subcategorias.filter((s) => productos.some((p) => p.subcategoria_id === s.id));
+      if (!conProductos.length) { chips.innerHTML = ''; return; }
+      chips.innerHTML = [`<button class="chip" data-id="" aria-pressed="${subActiva === null}">Todo</button>`,
+        ...conProductos.map((s) => `<button class="chip" data-id="${s.id}" aria-pressed="${subActiva === s.id}">${esc(s.nombre)}</button>`)
+      ].join('');
+    }
+
+    function pintar() {
+      const q = sinAcentos(buscador.value.trim());
+      let vista = productos.filter((p) =>
+        (subActiva === null || p.subcategoria_id === subActiva) &&
+        (!q || sinAcentos(p.nombre + ' ' + p.descripcion + ' ' + p.codigo).includes(q)));
+      if (orden.value === 'menor') vista.sort((a, b) => a.precio - b.precio);
+      else if (orden.value === 'mayor') vista.sort((a, b) => b.precio - a.precio);
+      else vista.sort((a, b) => String(b.creado).localeCompare(String(a.creado)));
+
+      conteo.textContent = `${vista.length} ${vista.length === 1 ? 'producto' : 'productos'}`;
+      lista.innerHTML = vista.length
+        ? cuadricula(vista, esAdmin)
+        : `<p class="vacio">${productos.length ? 'No encontramos productos con esa búsqueda.' : 'Muy pronto habrá productos aquí.'}</p>`;
+    }
+
+    chips.addEventListener('click', (e) => {
+      const boton = e.target.closest('.chip');
+      if (!boton) return;
+      subActiva = boton.dataset.id ? Number(boton.dataset.id) : null;
+      pintarChips();
+      pintar();
+    });
+    buscador.addEventListener('input', pintar);
+    orden.addEventListener('change', pintar);
+  </script>
+</body>
+</html>

@@ -1,5 +1,5 @@
 // Sección «Clientes felices»: reseñas que la dueña sube desde el panel.
-import { esc, enlace } from './datos.js?v=50d7b88a';
+import { esc, enlace } from './datos.js?v=5f005a4e';
 
 export function estrellasHTML(n) {
   const llenas = Math.max(0, Math.min(5, Number(n) || 0));
@@ -38,12 +38,25 @@ export function pintarResenas(contenedor, resenas, productos = new Map()) {
         </figure>`;
       }).join('')}
     </div>
+    ${lista.length > 1 ? `<div class="resenas-puntos" aria-hidden="true">${lista.map((_, i) => `<span class="${i ? '' : 'activo'}"></span>`).join('')}</div>` : ''}
     ${lista.length > 1 ? `<div class="resenas-flechas">
       <button type="button" data-mover="-1" aria-label="Reseña anterior">‹</button>
       <button type="button" data-mover="1" aria-label="Reseña siguiente">›</button>
     </div>` : ''}`;
 
   const pista = contenedor.querySelector('.resenas-pista');
+  const puntos = [...contenedor.querySelectorAll('.resenas-puntos span')];
+  pista.addEventListener('scroll', () => {
+    const tarjetas = [...pista.querySelectorAll('.resena')];
+    const centro = pista.getBoundingClientRect().left + pista.clientWidth / 2;
+    let activa = 0, menor = Infinity;
+    tarjetas.forEach((t, i) => {
+      const r = t.getBoundingClientRect();
+      const d = Math.abs(r.left + r.width / 2 - centro);
+      if (d < menor) { menor = d; activa = i; }
+    });
+    puntos.forEach((p, i) => p.classList.toggle('activo', i === activa));
+  }, { passive: true });
   contenedor.querySelectorAll('[data-mover]').forEach((b) => b.addEventListener('click', () => {
     const tarjeta = pista.querySelector('.resena');
     pista.scrollBy({ left: Number(b.dataset.mover) * (tarjeta.offsetWidth + 14), behavior: 'smooth' });

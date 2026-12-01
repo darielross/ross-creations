@@ -611,3 +611,15 @@ dialog.visor::backdrop { background: #141016; }
 .envoltura-barra span { display: block; height: 100%; width: 100%; background: var(--rosa-logo); transform-origin: left; animation: barra-envoltura var(--duracion-envoltura, 5s) linear both; }
 @keyframes barra-envoltura { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 .envoltura { background: rgba(17, 16, 20, 0.95); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+
+/* Reseñas: la fila llega hasta el borde de la pantalla para que se note que se desliza */
+.resenas-pista {
+  margin-inline: calc(50% - 50vw); padding-inline: calc(50vw - 50%);
+  scroll-padding-inline: calc(50vw - 50%); padding-bottom: 0.75rem;
+}
+.resena { width: min(80vw, 330px); }
+.resenas-puntos { display: flex; justify-content: center; gap: 0.4rem; margin-top: 0.25rem; }
+.resenas-puntos span { width: 8px; height: 8px; border-radius: 999px; background: var(--borde-suave); transition: width 0.25s, background 0.25s; }
+.resenas-puntos span.activo { width: 22px; background: var(--acento-texto); }
+@media (hover: hover) { .resenas-puntos { display: none; } }
+.resenas-pista { align-items: flex-start; }

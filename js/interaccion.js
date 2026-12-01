@@ -1,7 +1,7 @@
 // Interactividad de la tienda: animaciones, lista de pedido, vista rápida y visor de fotos.
-import { WHATSAPP, INSTAGRAM } from './config.js?v=50d7b88a';
-import { esc, precio, enlace, FOTO_VACIA, logoGuardado, ajustesGuardados } from './datos.js?v=50d7b88a';
-import { estadoTienda, htmlAviso } from './horario.js?v=50d7b88a';
+import { WHATSAPP, INSTAGRAM } from './config.js?v=5f005a4e';
+import { esc, precio, enlace, FOTO_VACIA, logoGuardado, ajustesGuardados } from './datos.js?v=5f005a4e';
+import { estadoTienda, htmlAviso } from './horario.js?v=5f005a4e';
 
 const MOVIMIENTO_REDUCIDO = matchMedia('(prefers-reduced-motion: reduce)').matches;
 

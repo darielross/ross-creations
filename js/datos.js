@@ -1,6 +1,6 @@
 // Acceso a los datos: productos, categorías y sesión.
 // Con ?demo en la dirección usa productos de ejemplo (sirve para probar sin Supabase).
-import { SUPABASE_URL, SUPABASE_KEY, CATEGORIAS, LOGO_ORIGINAL } from './config.js?v=50d7b88a';
+import { SUPABASE_URL, SUPABASE_KEY, CATEGORIAS, LOGO_ORIGINAL } from './config.js?v=5f005a4e';
 
 export const MODO_DEMO = new URLSearchParams(location.search).has('demo');
 
@@ -15,7 +15,7 @@ export function cliente() {
 }
 
 async function demo() {
-  return import('./demo.js?v=50d7b88a');
+  return import('./demo.js?v=5f005a4e');
 }
 
 // ---------- Lectura pública ----------

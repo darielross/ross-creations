@@ -1,6 +1,6 @@
 // Franja de anuncios que se mueve arriba del todo.
 // Los emojis forman un patrón suave de fondo; cada mensaje lleva su propio fondo para que el patrón no tape las letras.
-import { esc } from './datos.js?v=4e2a134a';
+import { esc } from './datos.js?v=c3303c1b';
 
 const VELOCIDADES = { lenta: 70, normal: 45, rapida: 28 }; // segundos por vuelta (para unos 3 mensajes)
 
@@ -46,4 +46,6 @@ export function htmlFranja(config) {
 
 export function pintarFranja(contenedor, config) {
   contenedor.innerHTML = htmlFranja(config);
+  // La franja queda fija arriba; el encabezado y los filtros se acomodan debajo
+  document.documentElement.style.setProperty('--alto-franja', contenedor.firstElementChild ? '36px' : '0px');
 }

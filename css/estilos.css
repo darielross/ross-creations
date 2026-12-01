@@ -624,3 +624,9 @@ dialog.visor::backdrop { background: #141016; }
 @media (hover: hover) { .resenas-puntos { display: none; } }
 .resenas-pista { align-items: flex-start; }
 .caja-lazo { filter: drop-shadow(0 0 8px rgba(247, 139, 184, 0.75)); }
+
+/* Franja fija arriba, con el encabezado justo debajo */
+#franja { position: sticky; top: 0; z-index: 22; }
+.encabezado { top: var(--alto-franja, 0px); }
+.barra-filtros { top: calc(56px + var(--alto-franja, 0px)); }
+.aviso-tienda { top: calc(64px + var(--alto-franja, 0px) + env(safe-area-inset-top)); }

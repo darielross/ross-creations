@@ -1,5 +1,5 @@
 // Sección «Clientes felices»: reseñas que la dueña sube desde el panel.
-import { esc, enlace } from './datos.js?v=4e2a134a';
+import { esc, enlace } from './datos.js?v=c3303c1b';
 
 export function estrellasHTML(n) {
   const llenas = Math.max(0, Math.min(5, Number(n) || 0));

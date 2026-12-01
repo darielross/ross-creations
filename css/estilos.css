@@ -603,3 +603,11 @@ dialog.visor::backdrop { background: #141016; }
 .estado-tienda i { width: 9px; height: 9px; border-radius: 50%; background: #9C8A93; }
 .estado-abierto i { background: #3DDC84; box-shadow: 0 0 0 3px rgba(61, 220, 132, 0.25); }
 .estado-vacaciones i { background: #F5C24B; }
+/* Envoltura más larga en celular: la caja flota, las chispas se repiten y una barrita marca el tiempo */
+.envoltura-caja { animation: caja-flota 2.4s ease-in-out 1.6s infinite; }
+@keyframes caja-flota { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-8px) rotate(-2deg); } }
+.envoltura-chispas i { animation: chispa-caja 1.2s ease-out 1.3s infinite; }
+.envoltura-barra { width: min(220px, 70vw); height: 4px; margin-top: 0.6rem; border-radius: 999px; background: rgba(247, 139, 184, 0.25); overflow: hidden; }
+.envoltura-barra span { display: block; height: 100%; width: 100%; background: var(--rosa-logo); transform-origin: left; animation: barra-envoltura var(--duracion-envoltura, 5s) linear both; }
+@keyframes barra-envoltura { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.envoltura { background: rgba(17, 16, 20, 0.95); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }

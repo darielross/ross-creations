@@ -1,8 +1,8 @@
 // Lookbook «Así se lucen»: fotos con modelo y puntos tocables sobre cada pieza.
 // Los looks se crean y editan desde el panel (pestaña «Lookbook»).
 // x / y de cada pieza = posición del punto en porcentaje de la foto.
-import { esc, precio } from './datos.js?v=2ccdef98';
-import { abrirVistaRapida } from './interaccion.js?v=2ccdef98';
+import { esc, precio } from './datos.js?v=50d7b88a';
+import { abrirVistaRapida } from './interaccion.js?v=50d7b88a';
 
 // productos: Map codigo -> producto (solo se muestran los puntos de piezas disponibles)
 export function pintarLookbook(contenedor, productos, looks = []) {

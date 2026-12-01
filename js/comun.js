@@ -1,9 +1,9 @@
 // Partes que se repiten en todas las páginas: encabezado, menú inferior, pie y tarjetas.
-import { NOMBRE_TIENDA, WHATSAPP, CATEGORIAS, INSTAGRAM, INSTAGRAM_USUARIO } from './config.js?v=2ccdef98';
-import { esc, precio, enlace, FOTO_VACIA, ajustesGuardados, obtenerAjustes, aplicarLogo } from './datos.js?v=2ccdef98';
-import { pintarFranja } from './franja.js?v=2ccdef98';
-import { estadoTienda, htmlAviso, htmlEstadoCorto } from './horario.js?v=2ccdef98';
-import { iniciarInteraccion, revelar, registrarProductos, alternarFotos } from './interaccion.js?v=2ccdef98';
+import { NOMBRE_TIENDA, WHATSAPP, CATEGORIAS, INSTAGRAM, INSTAGRAM_USUARIO } from './config.js?v=50d7b88a';
+import { esc, precio, enlace, FOTO_VACIA, ajustesGuardados, obtenerAjustes, aplicarLogo } from './datos.js?v=50d7b88a';
+import { pintarFranja } from './franja.js?v=50d7b88a';
+import { estadoTienda, htmlAviso, htmlEstadoCorto } from './horario.js?v=50d7b88a';
+import { iniciarInteraccion, revelar, registrarProductos, alternarFotos } from './interaccion.js?v=50d7b88a';
 export { revelar, registrarProductos };
 
 const ICONOS = {

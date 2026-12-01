@@ -1,6 +1,6 @@
 // Horario de la tienda: dice si está abierta, cuándo abre y si está de vacaciones.
 // Siempre usa la hora de República Dominicana, esté donde esté el cliente.
-import { esc } from './datos.js?v=2ccdef98';
+import { esc } from './datos.js?v=50d7b88a';
 
 export const DIAS = ['dom', 'lun', 'mar', 'mie', 'jue', 'vie', 'sab'];
 export const NOMBRES_DIAS = { lun: 'Lunes', mar: 'Martes', mie: 'Miércoles', jue: 'Jueves', vie: 'Viernes', sab: 'Sábado', dom: 'Domingo' };

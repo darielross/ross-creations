@@ -1,7 +1,7 @@
 // Interactividad de la tienda: animaciones, lista de pedido, vista rápida y visor de fotos.
-import { WHATSAPP, INSTAGRAM } from './config.js?v=2ccdef98';
-import { esc, precio, enlace, FOTO_VACIA, logoGuardado, ajustesGuardados } from './datos.js?v=2ccdef98';
-import { estadoTienda, htmlAviso } from './horario.js?v=2ccdef98';
+import { WHATSAPP, INSTAGRAM } from './config.js?v=50d7b88a';
+import { esc, precio, enlace, FOTO_VACIA, logoGuardado, ajustesGuardados } from './datos.js?v=50d7b88a';
+import { estadoTienda, htmlAviso } from './horario.js?v=50d7b88a';
 
 const MOVIMIENTO_REDUCIDO = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -123,13 +123,17 @@ export function enviarConEnvoltura(url) {
       }).join('')}</div>
     </div>
     <p class="envoltura-texto">Tu pedido va camino a <strong>ROSS CREATIONS</strong> 💌</p>
-    <p class="envoltura-sub">${escritorio ? 'Te abrimos WhatsApp en otra pestaña' : 'Abriendo WhatsApp…'}</p>`;
+    <p class="envoltura-sub">${escritorio ? 'Te abrimos WhatsApp en otra pestaña' : 'Abriendo WhatsApp…'}</p>
+    ${escritorio ? '' : '<div class="envoltura-barra" aria-hidden="true"><span></span></div>'}`;
+  // En celular dura 5 segundos (con una barrita que se llena); en computadora, menos
+  const duracion = escritorio ? 1900 : 5000;
+  capa.style.setProperty('--duracion-envoltura', `${duracion}ms`);
   document.body.append(capa);
   setTimeout(() => {
     if (!escritorio) location.href = url;
     capa.classList.add('saliendo');
     setTimeout(() => capa.remove(), 500);
-  }, 1900);
+  }, duracion);
 }
 
 // =============================================================

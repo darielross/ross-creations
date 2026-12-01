@@ -1,6 +1,6 @@
 // Interactividad de la tienda: animaciones, lista de pedido, vista rápida y visor de fotos.
-import { WHATSAPP, INSTAGRAM } from './config.js?v=0ee61b91';
-import { esc, precio, enlace, FOTO_VACIA } from './datos.js?v=0ee61b91';
+import { WHATSAPP, INSTAGRAM } from './config.js?v=cb826962';
+import { esc, precio, enlace, FOTO_VACIA, logoGuardado } from './datos.js?v=cb826962';
 
 const MOVIMIENTO_REDUCIDO = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -26,6 +26,71 @@ export function revelar(raiz = document) {
     observador.observe(el);
   });
 }
+
+// =============================================================
+// Segunda foto: en computadora al pasar el mouse; en celular se alterna sola
+// =============================================================
+const SIN_HOVER = matchMedia('(hover: none)').matches;
+const tarjetasVisibles = new Set();
+const observadorFotos = 'IntersectionObserver' in window
+  ? new IntersectionObserver((entradas) => entradas.forEach((e) =>
+      (e.isIntersecting ? tarjetasVisibles.add(e.target) : tarjetasVisibles.delete(e.target))), { threshold: 0.6 })
+  : null;
+let relojFotos = null;
+
+export function alternarFotos(raiz = document) {
+  if (!SIN_HOVER || MOVIMIENTO_REDUCIDO || !observadorFotos) return;
+  raiz.querySelectorAll('.tarjeta-fotos.con-segunda').forEach((t) => observadorFotos.observe(t));
+  if (relojFotos) return;
+  let turno = 0;
+  relojFotos = setInterval(() => {
+    if (document.hidden) return;
+    turno += 1;
+    // alterna en grupos para que no cambien todas a la vez
+    [...tarjetasVisibles].forEach((t, i) => { if ((i + turno) % 2 === 0) t.classList.toggle('alterna'); });
+  }, 2600);
+}
+
+// =============================================================
+// Destello donde se toca la pantalla
+// =============================================================
+function destelloAlTocar(e) {
+  if (MOVIMIENTO_REDUCIDO || e.pointerType === 'mouse' && e.button !== 0) return;
+  if (e.target.closest('input, textarea, select, .visor')) return;
+  const chispa = document.createElement('span');
+  chispa.className = 'toque-destello';
+  chispa.style.left = `${e.clientX}px`;
+  chispa.style.top = `${e.clientY}px`;
+  chispa.setAttribute('aria-hidden', 'true');
+  chispa.innerHTML = Array.from({ length: 6 }, (_, i) => {
+    const a = (i / 6) * Math.PI * 2 + Math.random() * 0.5;
+    const d = 18 + Math.random() * 16;
+    return `<i style="--x:${(Math.cos(a) * d).toFixed(1)}px;--y:${(Math.sin(a) * d).toFixed(1)}px"></i>`;
+  }).join('');
+  document.body.append(chispa);
+  setTimeout(() => chispa.remove(), 700);
+}
+
+// =============================================================
+// Transición suave hacia la página del producto
+// =============================================================
+function prepararTransicion(e) {
+  const enlaceProducto = e.target.closest('a[href*="producto.html"]');
+  if (!enlaceProducto || e.metaKey || e.ctrlKey || e.shiftKey) return;
+  document.querySelectorAll('[style*="view-transition-name"]').forEach((el) => { el.style.viewTransitionName = ''; });
+  // la foto que «vuela»: la de la diapositiva, o la que se está viendo en la vista rápida
+  let foto = enlaceProducto.querySelector('img');
+  const vista = enlaceProducto.closest('.hoja-cuerpo');
+  if (vista) {
+    const pista = vista.querySelector('.galeria-pista');
+    foto = pista?.children[Math.round(pista.scrollLeft / Math.max(pista.clientWidth, 1))] || foto;
+  }
+  if (foto) foto.style.viewTransitionName = 'foto-producto';
+}
+// Al volver atrás, quitar el nombre para que no se repita
+window.addEventListener('pageshow', () => {
+  document.querySelectorAll('[style*="view-transition-name"]').forEach((el) => { el.style.viewTransitionName = ''; });
+});
 
 // =============================================================
 // 2. Aviso flotante
@@ -223,6 +288,35 @@ function montarPedido() {
 }
 
 // =============================================================
+// Tarjeta de dedicatoria: muestra el mensaje como quedará escrito
+// =============================================================
+export function htmlTarjetaDedicatoria() {
+  return `<figure class="dedicatoria" aria-live="polite">
+    <span class="dedicatoria-lazo" aria-hidden="true"></span>
+    <figcaption class="dedicatoria-titulo">Así se verá tu tarjeta</figcaption>
+    <p class="dedicatoria-texto vacia">Tu mensaje aparecerá aquí…</p>
+    <div class="dedicatoria-firma"><img src="${esc(logoGuardado())}" alt="" width="22" height="22" data-logo> ROSS CREATIONS</div>
+  </figure>`;
+}
+
+export function conectarDedicatoria(campo, tarjeta) {
+  const texto = tarjeta.querySelector('.dedicatoria-texto');
+  let pausa;
+  const actualizar = () => {
+    const valor = campo.value.trim();
+    texto.textContent = valor || 'Tu mensaje aparecerá aquí…';
+    texto.classList.toggle('vacia', !valor);
+    // la letra se achica si el mensaje es largo, para que quepa en la tarjeta
+    texto.style.fontSize = valor.length > 140 ? '1.25rem' : valor.length > 70 ? '1.5rem' : '1.85rem';
+    tarjeta.classList.add('escribiendo');
+    clearTimeout(pausa);
+    pausa = setTimeout(() => tarjeta.classList.remove('escribiendo'), 250);
+  };
+  campo.addEventListener('input', actualizar);
+  actualizar();
+}
+
+// =============================================================
 // 5. Visor de fotos con zoom
 // =============================================================
 let visor;
@@ -286,8 +380,9 @@ export function abrirVistaRapida(p) {
     <h2>${esc(p.nombre)}</h2>
     <div class="precio-grande">${precio(p.precio)}</div>
     ${p.descripcion ? `<p class="descripcion">${esc(p.descripcion)}</p>` : ''}
-    ${p.personalizable ? `<div class="campo"><label for="vista-nota">Personalización</label>
-      <input id="vista-nota" maxlength="200" placeholder="Nombre, mensaje o colores"></div>` : ''}
+    ${p.personalizable ? `<div class="campo"><label for="vista-nota">Mensaje o personalización</label>
+      <textarea id="vista-nota" maxlength="200" rows="2" placeholder="Ej.: Feliz cumpleaños, mamá. Te quiero mucho."></textarea></div>
+      ${htmlTarjetaDedicatoria()}` : ''}
     <div class="vista-botones">
       <button type="button" class="boton boton-ancho" id="vista-agregar">Agregar a mi pedido</button>
       <a class="boton boton-claro boton-ancho" href="${enlace('producto.html?c=' + encodeURIComponent(p.codigo))}">Ver todos los detalles</a>
@@ -298,6 +393,8 @@ export function abrirVistaRapida(p) {
   pista.addEventListener('scroll', () => {
     if (contador) contador.textContent = `${Math.round(pista.scrollLeft / pista.clientWidth) + 1} / ${fotos.length}`;
   }, { passive: true });
+  const nota = cuerpo.querySelector('#vista-nota');
+  if (nota) conectarDedicatoria(nota, cuerpo.querySelector('.dedicatoria'));
   cuerpo.querySelector('#vista-agregar').addEventListener('click', () => {
     agregarAlPedido(p, cuerpo.querySelector('#vista-nota')?.value || '');
     cerrarHoja(hojaVista);
@@ -311,6 +408,8 @@ export function abrirVistaRapida(p) {
 // =============================================================
 export function iniciarInteraccion() {
   montarPedido();
+  document.addEventListener('pointerdown', destelloAlTocar, { passive: true });
+  document.addEventListener('click', prepararTransicion, true);
 
   document.addEventListener('click', (e) => {
     // Fotos ampliables

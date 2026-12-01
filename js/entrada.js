@@ -1,7 +1,7 @@
 // Animación de entrada con el logo. Se ve una vez por visita (y se puede saltar tocando).
-import { NOMBRE_TIENDA, FRASE_TIENDA } from './config.js?v=0ee61b91';
-import { esc, logoGuardado } from './datos.js?v=0ee61b91';
-import { iniciarPetalos } from './petalos.js?v=0ee61b91';
+import { NOMBRE_TIENDA, FRASE_TIENDA } from './config.js?v=cb826962';
+import { esc, logoGuardado, ajustesGuardados } from './datos.js?v=cb826962';
+import { iniciarPetalos, resolverEfecto } from './petalos.js?v=cb826962';
 
 const CLAVE = 'ross-entrada-vista';
 
@@ -37,7 +37,10 @@ export function mostrarEntrada({ forzar = false } = {}) {
   document.body.append(capa);
   document.documentElement.classList.add('sin-scroll');
 
-  const efecto = iniciarPetalos(capa.querySelector('canvas'), { petalos: 34, destellos: 22, rafaga: true });
+  const tipo = resolverEfecto(ajustesGuardados().efecto);
+  const efecto = tipo
+    ? iniciarPetalos(capa.querySelector('canvas'), { tipo, petalos: 34, destellos: 22, rafaga: true })
+    : { detener() {} };
 
   let cerrada = false;
   const cerrar = () => {

@@ -3,18 +3,27 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Inicio</title>
-  <meta name="description" content="Flores, detalles y accesorios. Mira el catálogo y pide por WhatsApp.">
+  <meta name="description" content="Flores, detalles personalizados y accesorios. Mira el catálogo y pide por WhatsApp.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="ROSS CREATIONS">
+  <meta property="og:title" content="ROSS CREATIONS · Creamos para ti">
+  <meta property="og:description" content="Flores, detalles personalizados y accesorios. Mira el catálogo y pide por WhatsApp.">
+  <meta property="og:url" content="https://darielross.github.io/ross-creations/">
+  <meta property="og:image" content="https://darielross.github.io/ross-creations/img/compartir.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Logo de ROSS CREATIONS: Creamos para ti">
+  <meta property="og:locale" content="es_DO">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://darielross.github.io/ross-creations/img/compartir.jpg">
+  <title>ROSS CREATIONS</title>
   <meta name="theme-color" content="#111014">
-  <meta property="og:title" content="ROSS CREATIONS">
-  <meta property="og:description" content="Flores, detalles y accesorios. Creamos para ti.">
-  <meta property="og:image" content="https://darielross.github.io/ross-creations/img/logo-512.png">
   <link rel="icon" href="img/logo-192.png" type="image/png">
   <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/estilos.css?v=0ee61b91">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Great+Vibes&family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/estilos.css?v=cb826962">
 </head>
 <body>
   <main>
@@ -60,18 +69,28 @@
   </main>
 
   <script type="module">
-    import { NOMBRE_TIENDA, FRASE_TIENDA, WHATSAPP, CATEGORIAS, INSTAGRAM } from './js/config.js?v=0ee61b91';
-    import { obtenerProductos, obtenerResenas, sesionAdmin, esc, enlace, precio, logoGuardado } from './js/datos.js?v=0ee61b91';
-    import { pintarResenas } from './js/resenas.js?v=0ee61b91';
-    import { montarMarco, pintarCuadricula, ICONO_WHATSAPP, ICONO_INSTAGRAM, mensajeError, revelar } from './js/comun.js?v=0ee61b91';
-    import { mostrarEntrada } from './js/entrada.js?v=0ee61b91';
-    import { pintarLookbook } from './js/lookbook.js?v=0ee61b91';
-    import { iniciarPetalos } from './js/petalos.js?v=0ee61b91';
+    import { NOMBRE_TIENDA, FRASE_TIENDA, WHATSAPP, CATEGORIAS, INSTAGRAM } from './js/config.js?v=cb826962';
+    import { obtenerProductos, obtenerResenas, sesionAdmin, esc, enlace, precio, logoGuardado, ajustesGuardados } from './js/datos.js?v=cb826962';
+    import { pintarResenas } from './js/resenas.js?v=cb826962';
+    import { montarMarco, pintarCuadricula, ICONO_WHATSAPP, ICONO_INSTAGRAM, mensajeError, revelar } from './js/comun.js?v=cb826962';
+    import { mostrarEntrada } from './js/entrada.js?v=cb826962';
+    import { pintarLookbook } from './js/lookbook.js?v=cb826962';
+    import { iniciarPetalos, resolverEfecto } from './js/petalos.js?v=cb826962';
 
     mostrarEntrada({ forzar: new URLSearchParams(location.search).has('entrada') });
     document.querySelector('.marca-logo').src = logoGuardado();
     montarMarco('inicio');
-    iniciarPetalos(document.getElementById('marca-petalos'), { petalos: 22, destellos: 18 });
+    // Efecto de la portada (pétalos, nieve…): primero el último conocido, luego el de Supabase
+    const lienzo = document.getElementById('marca-petalos');
+    let tipoActual = resolverEfecto(ajustesGuardados().efecto);
+    let efectoPortada = tipoActual ? iniciarPetalos(lienzo, { tipo: tipoActual, petalos: 22, destellos: 18 }) : null;
+    document.addEventListener('ajustes', (e) => {
+      const tipo = resolverEfecto(e.detail.efecto);
+      if (tipo === tipoActual) return;
+      efectoPortada?.detener();
+      tipoActual = tipo;
+      efectoPortada = tipo ? iniciarPetalos(lienzo, { tipo, petalos: 22, destellos: 18 }) : null;
+    });
     document.title = NOMBRE_TIENDA;
     document.getElementById('titulo-tienda').textContent = NOMBRE_TIENDA;
     document.getElementById('frase-tienda').textContent = FRASE_TIENDA;

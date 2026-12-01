@@ -1,8 +1,8 @@
 // Partes que se repiten en todas las páginas: encabezado, menú inferior, pie y tarjetas.
-import { NOMBRE_TIENDA, WHATSAPP, CATEGORIAS, INSTAGRAM, INSTAGRAM_USUARIO } from './config.js?v=0ee61b91';
-import { esc, precio, enlace, FOTO_VACIA, ajustesGuardados, obtenerAjustes, aplicarLogo } from './datos.js?v=0ee61b91';
-import { pintarFranja } from './franja.js?v=0ee61b91';
-import { iniciarInteraccion, revelar, registrarProductos } from './interaccion.js?v=0ee61b91';
+import { NOMBRE_TIENDA, WHATSAPP, CATEGORIAS, INSTAGRAM, INSTAGRAM_USUARIO } from './config.js?v=cb826962';
+import { esc, precio, enlace, FOTO_VACIA, ajustesGuardados, obtenerAjustes, aplicarLogo } from './datos.js?v=cb826962';
+import { pintarFranja } from './franja.js?v=cb826962';
+import { iniciarInteraccion, revelar, registrarProductos, alternarFotos } from './interaccion.js?v=cb826962';
 export { revelar, registrarProductos };
 
 const ICONOS = {
@@ -64,6 +64,7 @@ export function montarMarco(pagina) {
   obtenerAjustes().then((a) => {
     if (JSON.stringify(a.franja) !== JSON.stringify(guardados.franja)) pintarFranja(franja, a.franja);
     aplicarLogo(a.logo);
+    document.dispatchEvent(new CustomEvent('ajustes', { detail: a }));
   });
 
   iniciarInteraccion();
@@ -73,7 +74,10 @@ export function tarjetaProducto(p) {
   const foto = p.fotos?.[0] || FOTO_VACIA;
   return `
     <a class="tarjeta" data-revelar data-codigo="${esc(p.codigo)}" href="${enlace('producto.html?c=' + encodeURIComponent(p.codigo))}">
-      <img src="${esc(foto)}" alt="${esc(p.nombre)}" loading="lazy" width="400" height="400">
+      <div class="tarjeta-fotos${p.fotos?.[1] ? ' con-segunda' : ''}">
+        <img src="${esc(foto)}" alt="${esc(p.nombre)}" loading="lazy" width="400" height="400">
+        ${p.fotos?.[1] ? `<img class="foto-2" src="${esc(p.fotos[1])}" alt="" loading="lazy" width="400" height="400">` : ''}
+      </div>
       ${p.etiqueta ? `<span class="etiqueta" data-tipo="${esc(p.etiqueta)}">${esc(p.etiqueta)}</span>` : ''}
       <div class="info">
         <span class="nombre">${esc(p.nombre)}</span>
@@ -96,6 +100,7 @@ export function pintarCuadricula(contenedor, productos, esAdmin = false, textoVa
   contenedor.innerHTML = productos.length ? cuadricula(productos, esAdmin) : `<p class="vacio">${textoVacio}</p>`;
   registrarProductos(productos);
   revelar(contenedor);
+  alternarFotos(contenedor);
 }
 
 export function mensajeError(contenedor, error) {

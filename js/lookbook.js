@@ -1,8 +1,8 @@
 // Lookbook «Así se lucen»: fotos con modelo y puntos tocables sobre cada pieza.
 // Para agregar otra foto: súbela a img/lookbook/ y añade un elemento a LOOKS.
 // x / y = posición del punto en porcentaje de la foto (0 = izquierda/arriba, 100 = derecha/abajo).
-import { esc, precio } from './datos.js?v=0ee61b91';
-import { abrirVistaRapida } from './interaccion.js?v=0ee61b91';
+import { esc, precio } from './datos.js?v=cb826962';
+import { abrirVistaRapida } from './interaccion.js?v=cb826962';
 
 export const LOOKS = [
   {

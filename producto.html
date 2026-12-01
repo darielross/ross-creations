@@ -3,23 +3,36 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Producto</title>
+  <meta name="description" content="Mira este producto de ROSS CREATIONS y pídelo por WhatsApp.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="ROSS CREATIONS">
+  <meta property="og:title" content="ROSS CREATIONS · Creamos para ti">
+  <meta property="og:description" content="Mira este producto de ROSS CREATIONS y pídelo por WhatsApp.">
+  <meta property="og:url" content="https://darielross.github.io/ross-creations/producto.html">
+  <meta property="og:image" content="https://darielross.github.io/ross-creations/img/compartir.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Logo de ROSS CREATIONS: Creamos para ti">
+  <meta property="og:locale" content="es_DO">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://darielross.github.io/ross-creations/img/compartir.jpg">
+  <title>ROSS CREATIONS</title>
   <meta name="theme-color" content="#FFF7FA">
   <link rel="icon" href="img/logo-192.png" type="image/png">
   <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/estilos.css?v=0ee61b91">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Great+Vibes&family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/estilos.css?v=cb826962">
 </head>
 <body>
   <main class="contenedor" id="contenido"><p class="cargando">Cargando…</p></main>
 
   <script type="module">
-    import { NOMBRE_TIENDA, WHATSAPP } from './js/config.js?v=0ee61b91';
-    import { obtenerProducto, obtenerCategorias, sesionAdmin, categoriaPorNombre, esc, precio, enlace, FOTO_VACIA } from './js/datos.js?v=0ee61b91';
-    import { montarMarco, ICONO_WHATSAPP } from './js/comun.js?v=0ee61b91';
-    import { agregarAlPedido } from './js/interaccion.js?v=0ee61b91';
+    import { NOMBRE_TIENDA, WHATSAPP } from './js/config.js?v=cb826962';
+    import { obtenerProducto, obtenerCategorias, sesionAdmin, categoriaPorNombre, esc, precio, enlace, FOTO_VACIA } from './js/datos.js?v=cb826962';
+    import { montarMarco, ICONO_WHATSAPP } from './js/comun.js?v=cb826962';
+    import { agregarAlPedido, htmlTarjetaDedicatoria, conectarDedicatoria } from './js/interaccion.js?v=cb826962';
 
     const codigo = new URLSearchParams(location.search).get('c');
     const contenido = document.getElementById('contenido');
@@ -68,10 +81,11 @@
 
             ${producto.personalizable ? `
               <div class="campo">
-                <label for="personalizacion">Personalización</label>
-                <textarea id="personalizacion" maxlength="300" placeholder="Ej.: nombre, mensaje para la tarjeta, colores"></textarea>
+                <label for="personalizacion">Mensaje o personalización</label>
+                <textarea id="personalizacion" maxlength="300" placeholder="Ej.: Feliz aniversario, mi amor. Gracias por estos 5 años."></textarea>
                 <span class="ayuda">Se agrega a tu mensaje de WhatsApp.</span>
-              </div>` : ''}
+              </div>
+              ${htmlTarjetaDedicatoria()}` : ''}
 
             <a class="boton boton-ancho" id="pedir" target="_blank" rel="noopener">${ICONO_WHATSAPP} Pedir por WhatsApp</a>
             <button type="button" class="boton boton-claro boton-ancho" id="agregar" style="margin-top:.5rem">Agregar a mi pedido</button>
@@ -92,6 +106,7 @@
       };
       armarEnlace();
       campo?.addEventListener('input', armarEnlace);
+      if (campo) conectarDedicatoria(campo, document.querySelector('.dedicatoria'));
       document.getElementById('agregar').addEventListener('click', () => agregarAlPedido(producto, campo?.value || ''));
 
       // Puntos de la galería

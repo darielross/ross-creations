@@ -1,9 +1,10 @@
 // Panel de administración: inicio de sesión y edición de productos.
 // Con ?demo funciona con datos de ejemplo en memoria (nada se guarda).
-import { CATEGORIAS, LOGO_ORIGINAL } from './config.js?v=0ee61b91';
-import { MODO_DEMO, cliente, esc, precio, FOTO_VACIA, enlace, obtenerAjustes, guardarAjuste, FRANJA_PREDETERMINADA, obtenerResenas } from './datos.js?v=0ee61b91';
-import { htmlFranja, separarEmojis } from './franja.js?v=0ee61b91';
-import { estrellasHTML } from './resenas.js?v=0ee61b91';
+import { CATEGORIAS, LOGO_ORIGINAL } from './config.js?v=cb826962';
+import { MODO_DEMO, cliente, esc, precio, FOTO_VACIA, enlace, obtenerAjustes, guardarAjuste, FRANJA_PREDETERMINADA, obtenerResenas } from './datos.js?v=cb826962';
+import { htmlFranja, separarEmojis } from './franja.js?v=cb826962';
+import { estrellasHTML } from './resenas.js?v=cb826962';
+import { iniciarPetalos, resolverEfecto, efectoDeHoy, EFECTOS } from './petalos.js?v=cb826962';
 
 // Hay que leer la dirección ANTES de crear el cliente de Supabase, porque él la limpia.
 const HASH_INICIAL = location.hash;
@@ -105,7 +106,7 @@ const apiReal = {
 };
 
 async function crearApiDemo() {
-  const { PRODUCTOS_DEMO, CATEGORIAS_DEMO, RESENAS_DEMO } = await import('./demo.js?v=0ee61b91');
+  const { PRODUCTOS_DEMO, CATEGORIAS_DEMO, RESENAS_DEMO } = await import('./demo.js?v=cb826962');
   const resenasDemo = RESENAS_DEMO.map((r) => ({ ...r }));
   let siguiente = 1;
   const productos = PRODUCTOS_DEMO.map((p) => ({ ...p, id: siguiente++ }));
@@ -508,7 +509,12 @@ $('borrar').addEventListener('click', async () => {
 // =============================================================
 $('pestanas').addEventListener('click', (e) => {
   const b = e.target.closest('[data-vista]');
-  if (b) mostrar(b.dataset.vista);
+  if (!b) return;
+  mostrar(b.dataset.vista);
+  if (b.dataset.vista === 'vista-tienda') {
+    const actual = $('opciones-efecto').querySelector('[aria-checked="true"]')?.dataset.efecto || 'auto';
+    mostrarEfecto(actual);
+  }
 });
 
 let logoActual = '';
@@ -519,7 +525,33 @@ function cargarAjustesTienda(ajustes) {
   $('logo-vista').src = ajustes.logo;
   franjaGuardada = ajustes.franja;
   llenarFranja(ajustes.franja);
+  mostrarEfecto(ajustes.efecto || 'auto');
 }
+
+// ----- Efecto de la portada -----
+let efectoPrevio = null;
+function mostrarEfecto(valor) {
+  $('opciones-efecto').querySelectorAll('button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.efecto === valor)));
+  efectoPrevio?.detener();
+  const tipo = resolverEfecto(valor);
+  efectoPrevio = tipo ? iniciarPetalos($('efecto-lienzo'), { tipo, petalos: 16, destellos: 10 }) : null;
+  $('efecto-etiqueta').textContent = valor === 'auto'
+    ? `Hoy se ve: ${EFECTOS[efectoDeHoy()].nombre.toLowerCase()}`
+    : (tipo ? EFECTOS[tipo].nombre : 'Sin efecto');
+}
+
+$('opciones-efecto').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-efecto]');
+  if (!b) return;
+  mostrarEfecto(b.dataset.efecto);
+  try {
+    await api.guardarAjuste('efecto', b.dataset.efecto);
+    aviso(MODO_DEMO ? 'Modo prueba: el efecto no se guardó.' : 'Efecto guardado. Ya se ve en la portada.');
+  } catch (fallo) {
+    console.error(fallo);
+    aviso('No se pudo guardar el efecto.');
+  }
+});
 
 // ----- Logo -----
 async function comprimirLogo(archivo) {

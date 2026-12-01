@@ -511,3 +511,53 @@ dialog.visor::backdrop { background: #141016; }
 .resenas-flechas { display: none; justify-content: flex-end; gap: 0.5rem; }
 .resenas-flechas button { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--borde); background: var(--blanco); font-size: 1.4rem; cursor: pointer; color: var(--texto); }
 @media (hover: hover) { .resenas-flechas { display: flex; } }
+
+/* =============================================================
+   Tarjeta de dedicatoria
+   ============================================================= */
+.dedicatoria {
+  position: relative; margin: 0.25rem 0 1.25rem; padding: 1.4rem 1.4rem 1rem; min-height: 190px;
+  display: grid; grid-template-rows: auto 1fr auto; gap: 0.4rem;
+  background:
+    radial-gradient(circle at 100% 0, rgba(247,139,184,0.18), transparent 40%),
+    linear-gradient(160deg, #FFFDF9, #FFF4F1);
+  border: 1px solid #F1D5DF; border-radius: 6px;
+  box-shadow: 0 10px 24px rgba(17, 16, 20, 0.10), 0 1px 0 #fff inset;
+  transform: rotate(-1.2deg); transition: transform 0.25s ease;
+}
+.dedicatoria::before { content: ''; position: absolute; inset: 7px; border: 1px solid rgba(197, 94, 142, 0.25); border-radius: 3px; pointer-events: none; }
+.dedicatoria.escribiendo { transform: rotate(-0.4deg) scale(1.01); }
+.dedicatoria-lazo { position: absolute; top: -10px; right: 22px; width: 34px; height: 46px; background: var(--rosa-logo);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%); box-shadow: 0 2px 4px rgba(0,0,0,0.15); }
+.dedicatoria-titulo { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.2em; text-transform: uppercase; color: var(--acento-texto); }
+.dedicatoria-texto { margin: 0; align-self: center; text-align: center; font-family: 'Great Vibes', 'Segoe Script', cursive;
+  font-size: 1.85rem; line-height: 1.25; color: #3B2A33; overflow-wrap: anywhere; white-space: pre-line; transition: font-size 0.2s; }
+.dedicatoria-texto.vacia { color: #C9AFBB; }
+.dedicatoria-firma { display: flex; align-items: center; justify-content: flex-end; gap: 0.4rem; font-size: 0.7rem; font-weight: 800; letter-spacing: 0.15em; color: var(--texto-suave); }
+.dedicatoria-firma img { width: 22px; height: 22px; border-radius: 50%; }
+
+/* =============================================================
+   Transiciones, segunda foto y destello al tocar
+   ============================================================= */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.3s; }
+  ::view-transition-group(foto-producto) { animation-duration: 0.45s; animation-timing-function: cubic-bezier(.2,.7,.2,1); }
+  .ficha .galeria-pista img:first-child { view-transition-name: foto-producto; }
+}
+
+.tarjeta-fotos { position: relative; overflow: hidden; aspect-ratio: 1; background: var(--rosa-suave); }
+.tarjeta-fotos img { width: 100%; height: 100%; object-fit: cover; }
+.tarjeta-fotos .foto-2 { position: absolute; inset: 0; opacity: 0; transition: opacity 0.6s ease, transform 0.5s ease; }
+.tarjeta-fotos.alterna .foto-2 { opacity: 1; }
+@media (hover: hover) { .tarjeta:hover .tarjeta-fotos .foto-2 { opacity: 1; } }
+
+.toque-destello { position: fixed; z-index: 200; width: 0; height: 0; pointer-events: none; }
+.toque-destello i { position: absolute; width: 7px; height: 7px; margin: -3.5px; background: var(--rosa-logo);
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  filter: drop-shadow(0 0 3px rgba(247,139,184,.9)); animation: toque 0.65s ease-out forwards; }
+.toque-destello i:nth-child(even) { background: #FFFFFF; width: 5px; height: 5px; margin: -2.5px; }
+@keyframes toque {
+  0% { opacity: 1; transform: translate(0, 0) scale(0.4); }
+  100% { opacity: 0; transform: translate(var(--x), var(--y)) scale(1.1) rotate(90deg); }
+}

@@ -10,9 +10,9 @@
   <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/estilos.css?v=0ee61b91">
-  <link rel="stylesheet" href="css/admin.css?v=0ee61b91">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Great+Vibes&family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/estilos.css?v=cb826962">
+  <link rel="stylesheet" href="css/admin.css?v=cb826962">
 </head>
 <body class="admin">
   <header class="admin-encabezado">
@@ -157,6 +157,21 @@
         </div>
       </div>
 
+      <div class="tarjeta-form">
+        <h2>Efecto de la portada</h2>
+        <p class="ayuda">Lo que cae sobre el logo en la portada y en la entrada.</p>
+        <div class="efecto-previa"><canvas id="efecto-lienzo" aria-hidden="true"></canvas><span id="efecto-etiqueta"></span></div>
+        <div class="opciones-efecto" id="opciones-efecto" role="radiogroup" aria-label="Efecto">
+          <button type="button" data-efecto="auto">✨ Automático</button>
+          <button type="button" data-efecto="petalos">🌸 Pétalos</button>
+          <button type="button" data-efecto="nieve">❄️ Nieve</button>
+          <button type="button" data-efecto="corazones">💗 Corazones</button>
+          <button type="button" data-efecto="flores">🌼 Flores</button>
+          <button type="button" data-efecto="ninguno">Ninguno</button>
+        </div>
+        <p class="ayuda">Automático: nieve en Navidad (1 dic – 6 ene), corazones para San Valentín (1–14 feb), flores para el Día de las Madres (mayo) y pétalos el resto del año.</p>
+      </div>
+
       <form class="tarjeta-form" id="form-franja" novalidate>
         <h2>Franja de anuncios</h2>
         <p class="ayuda">La franja que se mueve arriba del todo. Úsala para ofertas, Black Friday, Navidad…</p>
@@ -292,6 +307,6 @@
 
   <div class="aviso" id="aviso" role="status" aria-live="polite"></div>
 
-  <script type="module" src="js/admin.js?v=0ee61b91"></script>
+  <script type="module" src="js/admin.js?v=cb826962"></script>
 </body>
 </html>

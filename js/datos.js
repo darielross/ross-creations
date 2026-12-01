@@ -1,6 +1,6 @@
 // Acceso a los datos: productos, categorías y sesión.
 // Con ?demo en la dirección usa productos de ejemplo (sirve para probar sin Supabase).
-import { SUPABASE_URL, SUPABASE_KEY, CATEGORIAS, LOGO_ORIGINAL } from './config.js?v=0ee61b91';
+import { SUPABASE_URL, SUPABASE_KEY, CATEGORIAS, LOGO_ORIGINAL } from './config.js?v=cb826962';
 
 export const MODO_DEMO = new URLSearchParams(location.search).has('demo');
 
@@ -15,7 +15,7 @@ export function cliente() {
 }
 
 async function demo() {
-  return import('./demo.js?v=0ee61b91');
+  return import('./demo.js?v=cb826962');
 }
 
 // ---------- Lectura pública ----------
@@ -65,6 +65,7 @@ function armarAjustes(filas) {
   return {
     logo: mapa.logo || LOGO_ORIGINAL,
     franja: mapa.franja ? leerJSON(mapa.franja, FRANJA_PREDETERMINADA) : FRANJA_PREDETERMINADA,
+    efecto: mapa.efecto || 'auto',
   };
 }
 
@@ -72,9 +73,9 @@ function armarAjustes(filas) {
 export function ajustesGuardados() {
   try {
     const t = localStorage.getItem(CLAVE_AJUSTES);
-    if (t) return { logo: LOGO_ORIGINAL, franja: FRANJA_PREDETERMINADA, ...JSON.parse(t) };
+    if (t) return { logo: LOGO_ORIGINAL, franja: FRANJA_PREDETERMINADA, efecto: 'auto', ...JSON.parse(t) };
   } catch { /* sin almacenamiento */ }
-  return { logo: LOGO_ORIGINAL, franja: FRANJA_PREDETERMINADA };
+  return { logo: LOGO_ORIGINAL, franja: FRANJA_PREDETERMINADA, efecto: 'auto' };
 }
 
 export function logoGuardado() { return ajustesGuardados().logo; }

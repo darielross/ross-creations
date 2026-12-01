@@ -1,6 +1,6 @@
 // Acceso a los datos: productos, categorías y sesión.
 // Con ?demo en la dirección usa productos de ejemplo (sirve para probar sin Supabase).
-import { SUPABASE_URL, SUPABASE_KEY, CATEGORIAS } from './config.js';
+import { SUPABASE_URL, SUPABASE_KEY, CATEGORIAS, LOGO_ORIGINAL } from './config.js';
 
 export const MODO_DEMO = new URLSearchParams(location.search).has('demo');
 
@@ -45,6 +45,65 @@ export async function obtenerProducto(codigo) {
   const { data, error } = await sb.from('productos').select('*').eq('codigo', codigo).maybeSingle();
   if (error) throw error;
   return data;
+}
+
+// ---------- Ajustes de la tienda (logo y franja) ----------
+
+const CLAVE_AJUSTES = 'ross-ajustes';
+export const FRANJA_PREDETERMINADA = {
+  activa: true,
+  mensajes: ['Pide por WhatsApp', 'Creamos para ti'],
+  fondo: '#111014', texto: '#F78BB8', emojis: '🌸✨', velocidad: 'normal',
+};
+
+function leerJSON(texto, respaldo) {
+  try { return { ...respaldo, ...JSON.parse(texto) }; } catch { return respaldo; }
+}
+
+function armarAjustes(filas) {
+  const mapa = Object.fromEntries((filas || []).map((f) => [f.clave, f.valor]));
+  return {
+    logo: mapa.logo || LOGO_ORIGINAL,
+    franja: mapa.franja ? leerJSON(mapa.franja, FRANJA_PREDETERMINADA) : FRANJA_PREDETERMINADA,
+  };
+}
+
+// Lo último que se vio (para pintar al instante, sin parpadeo).
+export function ajustesGuardados() {
+  try {
+    const t = localStorage.getItem(CLAVE_AJUSTES);
+    if (t) return { logo: LOGO_ORIGINAL, franja: FRANJA_PREDETERMINADA, ...JSON.parse(t) };
+  } catch { /* sin almacenamiento */ }
+  return { logo: LOGO_ORIGINAL, franja: FRANJA_PREDETERMINADA };
+}
+
+export function logoGuardado() { return ajustesGuardados().logo; }
+
+export async function obtenerAjustes() {
+  if (MODO_DEMO) return armarAjustes([]);
+  try {
+    const sb = await cliente();
+    const { data, error } = await sb.from('ajustes').select('clave, valor');
+    if (error) throw error;
+    const ajustes = armarAjustes(data);
+    try { localStorage.setItem(CLAVE_AJUSTES, JSON.stringify(ajustes)); } catch { /* sin almacenamiento */ }
+    return ajustes;
+  } catch {
+    return ajustesGuardados();
+  }
+}
+
+export async function guardarAjuste(clave, valor) {
+  const sb = await cliente();
+  const { error } = await sb.from('ajustes')
+    .upsert({ clave, valor: typeof valor === 'string' ? valor : JSON.stringify(valor), actualizado: new Date().toISOString() });
+  if (error) throw error;
+}
+
+// Cambia todas las imágenes marcadas con data-logo y el ícono de la pestaña.
+export function aplicarLogo(url) {
+  document.querySelectorAll('img[data-logo]').forEach((img) => { if (img.getAttribute('src') !== url) img.src = url; });
+  document.querySelectorAll('link[rel="icon"]').forEach((l) => { l.href = url; });
 }
 
 // ---------- Sesión ----------

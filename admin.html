@@ -6,7 +6,8 @@
   <title>Panel de administración</title>
   <meta name="robots" content="noindex">
   <meta name="theme-color" content="#2D2A32">
-  <link rel="icon" href="img/icono.svg" type="image/svg+xml">
+  <link rel="icon" href="img/logo-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -69,6 +70,79 @@
       <h1>Sin permiso</h1>
       <p>Esta cuenta no tiene permiso para editar la tienda.</p>
       <button class="boton boton-ancho" type="button" id="salir-sin-permiso">Cerrar sesión</button>
+    </section>
+
+    <!-- Pestañas del panel -->
+    <nav class="pestanas oculto" id="pestanas" aria-label="Secciones del panel">
+      <button type="button" data-vista="vista-panel" aria-current="true">Productos</button>
+      <button type="button" data-vista="vista-tienda" aria-current="false">Logo y franja</button>
+    </nav>
+
+    <!-- Ajustes de la tienda: logo y franja -->
+    <section id="vista-tienda" class="oculto">
+      <div class="tarjeta-form">
+        <h2>Logo</h2>
+        <div class="logo-editor">
+          <img id="logo-vista" src="img/logo-512.webp" alt="Logo actual" width="120" height="120">
+          <div class="logo-acciones">
+            <label class="boton boton-claro">
+              Cambiar logo
+              <input type="file" id="input-logo" accept="image/*" hidden>
+            </label>
+            <button type="button" class="enlace-simple" id="logo-original">Volver al logo original</button>
+            <span class="ayuda">Mejor una imagen cuadrada. Se ve en un círculo.</span>
+          </div>
+        </div>
+      </div>
+
+      <form class="tarjeta-form" id="form-franja" novalidate>
+        <h2>Franja de anuncios</h2>
+        <p class="ayuda">La franja que se mueve arriba del todo. Úsala para ofertas, Black Friday, Navidad…</p>
+
+        <div class="vista-previa-franja" id="franja-previa"></div>
+
+        <label class="interruptor"><input type="checkbox" id="franja-activa"><span>Mostrar la franja</span></label>
+
+        <div class="campo">
+          <label>Ideas rápidas</label>
+          <div class="fila-chips" id="franja-plantillas"></div>
+        </div>
+
+        <div class="campo">
+          <label for="franja-mensajes">Mensajes (uno por línea)</label>
+          <textarea id="franja-mensajes" rows="4" maxlength="600" placeholder="Ej.: 20% de descuento en arreglos este fin de semana"></textarea>
+        </div>
+
+        <div class="campo">
+          <label for="franja-emojis">Emojis del patrón</label>
+          <input id="franja-emojis" maxlength="40" placeholder="Ej.: 🎄🎁✨" inputmode="text">
+          <span class="ayuda">Escribe hasta 6 emojis con el teclado del celular. Forman un patrón suave detrás, sin tapar las letras.</span>
+        </div>
+
+        <div class="dos-columnas">
+          <div class="campo">
+            <label for="franja-fondo">Color de fondo</label>
+            <input id="franja-fondo" type="color" value="#111014">
+          </div>
+          <div class="campo">
+            <label for="franja-texto">Color de las letras</label>
+            <input id="franja-texto" type="color" value="#F78BB8">
+          </div>
+        </div>
+        <p class="ayuda" id="franja-contraste" role="status"></p>
+
+        <div class="campo">
+          <label for="franja-velocidad">Velocidad</label>
+          <select id="franja-velocidad">
+            <option value="lenta">Lenta</option>
+            <option value="normal">Normal</option>
+            <option value="rapida">Rápida</option>
+          </select>
+        </div>
+
+        <p class="error" id="franja-error" role="alert"></p>
+        <button class="boton boton-ancho" type="submit" id="franja-guardar">Guardar franja</button>
+      </form>
     </section>
 
     <!-- Lista de productos -->

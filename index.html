@@ -5,8 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Inicio</title>
   <meta name="description" content="Flores, detalles y accesorios. Mira el catálogo y pide por WhatsApp.">
-  <meta name="theme-color" content="#FFF7FA">
-  <link rel="icon" href="img/icono.svg" type="image/svg+xml">
+  <meta name="theme-color" content="#111014">
+  <meta property="og:title" content="ROSS CREATIONS">
+  <meta property="og:description" content="Flores, detalles y accesorios. Creamos para ti.">
+  <meta property="og:image" content="https://darielross.github.io/ross-creations/img/logo-512.png">
+  <link rel="icon" href="img/logo-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -18,10 +22,15 @@
     <section class="carrusel" id="carrusel" aria-roledescription="carrusel" aria-label="Destacados">
       <div class="carrusel-pista" id="carrusel-pista">
         <div class="diapositiva diapositiva-marca">
-          <div class="diapositiva-texto contenedor">
-            <h1 id="titulo-tienda"></h1>
-            <p id="frase-tienda"></p>
-            <a class="boton" id="boton-whatsapp" target="_blank" rel="noopener">Escríbenos por WhatsApp</a>
+          <canvas class="marca-petalos" id="marca-petalos" aria-hidden="true"></canvas>
+          <div class="marca-centro">
+            <img class="marca-logo" src="img/logo-512.webp" alt="" width="220" height="220" data-logo>
+            <h1 class="sr-only" id="titulo-tienda"></h1>
+            <p class="marca-frase" id="frase-tienda"></p>
+            <div class="marca-botones">
+              <a class="boton boton-rosa" id="boton-whatsapp" target="_blank" rel="noopener">Pedir por WhatsApp</a>
+              <a class="boton boton-contorno" id="boton-instagram" target="_blank" rel="noopener">Instagram</a>
+            </div>
           </div>
         </div>
       </div>
@@ -43,17 +52,25 @@
   </main>
 
   <script type="module">
-    import { NOMBRE_TIENDA, FRASE_TIENDA, WHATSAPP, CATEGORIAS } from './js/config.js';
-    import { obtenerProductos, sesionAdmin, esc, enlace, precio } from './js/datos.js';
-    import { montarMarco, pintarCuadricula, ICONO_WHATSAPP, mensajeError, revelar } from './js/comun.js';
+    import { NOMBRE_TIENDA, FRASE_TIENDA, WHATSAPP, CATEGORIAS, INSTAGRAM } from './js/config.js';
+    import { obtenerProductos, sesionAdmin, esc, enlace, precio, logoGuardado } from './js/datos.js';
+    import { montarMarco, pintarCuadricula, ICONO_WHATSAPP, ICONO_INSTAGRAM, mensajeError, revelar } from './js/comun.js';
+    import { mostrarEntrada } from './js/entrada.js';
+    import { iniciarPetalos } from './js/petalos.js';
 
+    mostrarEntrada({ forzar: new URLSearchParams(location.search).has('entrada') });
+    document.querySelector('.marca-logo').src = logoGuardado();
     montarMarco('inicio');
+    iniciarPetalos(document.getElementById('marca-petalos'), { petalos: 22, destellos: 18 });
     document.title = NOMBRE_TIENDA;
     document.getElementById('titulo-tienda').textContent = NOMBRE_TIENDA;
     document.getElementById('frase-tienda').textContent = FRASE_TIENDA;
     const wa = document.getElementById('boton-whatsapp');
     wa.href = `https://wa.me/${WHATSAPP}`;
     wa.insertAdjacentHTML('afterbegin', ICONO_WHATSAPP);
+    const ig = document.getElementById('boton-instagram');
+    ig.href = INSTAGRAM;
+    ig.insertAdjacentHTML('afterbegin', ICONO_INSTAGRAM);
 
     document.getElementById('categorias').innerHTML = CATEGORIAS.map((c) => `
       <a class="tarjeta-categoria" data-revelar href="${enlace('categoria.html?c=' + c.slug)}">
@@ -109,7 +126,7 @@
       ['pointerdown', 'touchstart'].forEach((ev) => pista.addEventListener(ev, () => clearInterval(reloj), { passive: true }));
       ['pointerup', 'touchend'].forEach((ev) => pista.addEventListener(ev, reiniciar, { passive: true }));
       document.addEventListener('visibilitychange', () => document.hidden ? clearInterval(reloj) : reiniciar());
-      reiniciar();
+      setTimeout(reiniciar, 4500); // da tiempo a ver la portada con el logo
     }
   </script>
 </body>

@@ -71,3 +71,21 @@ body.admin { padding-bottom: 2rem; background: #FBEFF4; }
   visibility: hidden;
 }
 .aviso.visible { transform: translate(-50%, 0); visibility: visible; }
+
+/* ----- Pestañas del panel ----- */
+.pestanas { display: grid; grid-template-columns: 1fr 1fr; gap: 0.35rem; margin-top: 1rem; padding: 0.3rem; background: var(--blanco); border-radius: 999px; box-shadow: var(--sombra); }
+.pestanas button { min-height: 42px; border: 0; border-radius: 999px; background: transparent; font: 700 0.95rem var(--fuente-texto); color: var(--texto-suave); cursor: pointer; }
+.pestanas button[aria-current='true'] { background: var(--negro); color: var(--blanco); }
+
+/* ----- Logo ----- */
+.tarjeta-form h2 { font-size: 1.25rem; }
+.logo-editor { display: flex; align-items: center; gap: 1rem; }
+.logo-editor img { width: 120px; height: 120px; border-radius: 50%; object-fit: cover; flex: none; background: var(--negro); box-shadow: 0 0 0 3px var(--rosa-claro); }
+.logo-acciones { display: grid; gap: 0.35rem; justify-items: start; }
+.logo-acciones .enlace-simple { margin: 0; }
+
+/* ----- Franja ----- */
+.vista-previa-franja { margin: 0.75rem -1.25rem 1rem; min-height: 36px; }
+.vista-previa-franja .ayuda { padding: 0 1.25rem; }
+input[type='color'] { padding: 0.25rem; height: 48px; cursor: pointer; }
+#franja-contraste { min-height: 1.2em; font-weight: 700; color: var(--acento-texto); }

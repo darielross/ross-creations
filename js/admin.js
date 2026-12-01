@@ -1,7 +1,8 @@
 // Panel de administración: inicio de sesión y edición de productos.
 // Con ?demo funciona con datos de ejemplo en memoria (nada se guarda).
-import { CATEGORIAS } from './config.js';
-import { MODO_DEMO, cliente, esc, precio, FOTO_VACIA, enlace } from './datos.js';
+import { CATEGORIAS, LOGO_ORIGINAL } from './config.js';
+import { MODO_DEMO, cliente, esc, precio, FOTO_VACIA, enlace, obtenerAjustes, guardarAjuste, FRANJA_PREDETERMINADA } from './datos.js';
+import { htmlFranja, separarEmojis } from './franja.js';
 
 // Hay que leer la dirección ANTES de crear el cliente de Supabase, porque él la limpia.
 const HASH_INICIAL = location.hash;
@@ -9,9 +10,12 @@ const VIENE_A_ELEGIR_CLAVE = /type=(invite|recovery)/.test(HASH_INICIAL);
 const EDITAR_INICIAL = decodeURIComponent((HASH_INICIAL.match(/editar=([^&]+)/) || [])[1] || '');
 
 const $ = (id) => document.getElementById(id);
-const vistas = ['vista-cargando', 'vista-login', 'vista-clave', 'vista-sin-permiso', 'vista-panel', 'vista-form'];
+const vistas = ['vista-cargando', 'vista-login', 'vista-clave', 'vista-sin-permiso', 'vista-panel', 'vista-form', 'vista-tienda'];
 function mostrar(vista) {
   vistas.forEach((v) => $(v).classList.toggle('oculto', v !== vista));
+  const conPestanas = vista === 'vista-panel' || vista === 'vista-tienda';
+  $('pestanas').classList.toggle('oculto', !conPestanas);
+  $('pestanas').querySelectorAll('button').forEach((b) => b.setAttribute('aria-current', String(b.dataset.vista === vista)));
   window.scrollTo(0, 0);
 }
 
@@ -69,6 +73,14 @@ const apiReal = {
     if (error) throw error;
     return sb.storage.from(BUCKET).getPublicUrl(ruta).data.publicUrl;
   },
+  async subirArchivo(blob, ruta) {
+    const sb = await cliente();
+    const { error } = await sb.storage.from(BUCKET).upload(ruta, blob, { contentType: blob.type, cacheControl: '31536000' });
+    if (error) throw error;
+    return sb.storage.from(BUCKET).getPublicUrl(ruta).data.publicUrl;
+  },
+  ajustes: () => obtenerAjustes(),
+  guardarAjuste: (clave, valor) => guardarAjuste(clave, valor),
   async borrarFotos(urls) {
     const marca = `/object/public/${BUCKET}/`;
     const rutas = urls.filter((u) => u.includes(marca)).map((u) => decodeURIComponent(u.split(marca)[1]));
@@ -98,6 +110,9 @@ async function crearApiDemo() {
       return new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(blob); });
     },
     async borrarFotos() {},
+    async subirArchivo(blob) { return this.subirFoto(blob); },
+    ajustes: () => obtenerAjustes(),
+    async guardarAjuste() {},
   };
 }
 
@@ -207,6 +222,7 @@ async function entrarAlPanel() {
   llenarSelects();
   pintarLista();
   mostrar('vista-panel');
+  api.ajustes().then(cargarAjustesTienda).catch(console.error);
   if (EDITAR_INICIAL) {
     const p = productos.find((x) => x.codigo === EDITAR_INICIAL);
     if (p) abrirFormulario(p);
@@ -461,6 +477,159 @@ $('borrar').addEventListener('click', async () => {
   } catch (fallo) {
     console.error(fallo);
     aviso('No se pudo borrar el producto.');
+  }
+});
+
+// =============================================================
+// Pestañas, logo y franja
+// =============================================================
+$('pestanas').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-vista]');
+  if (b) mostrar(b.dataset.vista);
+});
+
+let logoActual = '';
+let franjaGuardada = FRANJA_PREDETERMINADA;
+
+function cargarAjustesTienda(ajustes) {
+  logoActual = ajustes.logo === LOGO_ORIGINAL ? '' : ajustes.logo;
+  $('logo-vista').src = ajustes.logo;
+  franjaGuardada = ajustes.franja;
+  llenarFranja(ajustes.franja);
+}
+
+// ----- Logo -----
+async function comprimirLogo(archivo) {
+  const imagen = await createImageBitmap(archivo);
+  const lado = Math.min(imagen.width, imagen.height);
+  const lienzo = document.createElement('canvas');
+  lienzo.width = lienzo.height = 512;
+  lienzo.getContext('2d').drawImage(imagen, (imagen.width - lado) / 2, (imagen.height - lado) / 2, lado, lado, 0, 0, 512, 512);
+  imagen.close?.();
+  const aBlob = (tipo) => new Promise((ok) => lienzo.toBlob(ok, tipo, 0.9));
+  let blob = await aBlob('image/webp');
+  if (!blob || blob.type !== 'image/webp') blob = await aBlob('image/png');  // png conserva la transparencia
+  return blob;
+}
+
+$('input-logo').addEventListener('change', async (e) => {
+  const archivo = e.target.files[0];
+  e.target.value = '';
+  if (!archivo) return;
+  aviso('Subiendo el logo…');
+  try {
+    const blob = await comprimirLogo(archivo);
+    const url = await api.subirArchivo(blob, `marca/logo-${Date.now()}.${blob.type === 'image/webp' ? 'webp' : 'png'}`);
+    await api.guardarAjuste('logo', url);
+    if (logoActual) api.borrarFotos([logoActual]).catch(console.error);
+    logoActual = url;
+    $('logo-vista').src = url;
+    aviso(MODO_DEMO ? 'Modo prueba: el logo no se guardó.' : 'Logo actualizado. Ya se ve en la tienda.');
+  } catch (fallo) {
+    console.error(fallo);
+    aviso('No se pudo subir el logo.');
+  }
+});
+
+$('logo-original').addEventListener('click', async () => {
+  if (!logoActual) { aviso('Ya estás usando el logo original.'); return; }
+  if (!confirm('¿Volver al logo original de la web?')) return;
+  try {
+    await api.guardarAjuste('logo', '');
+    api.borrarFotos([logoActual]).catch(console.error);
+    logoActual = '';
+    $('logo-vista').src = LOGO_ORIGINAL;
+    aviso('Listo, volviste al logo original.');
+  } catch (fallo) {
+    console.error(fallo);
+    aviso('No se pudo cambiar el logo.');
+  }
+});
+
+// ----- Franja -----
+const PLANTILLAS = [
+  { nombre: 'ROSS (original)', ...FRANJA_PREDETERMINADA,
+    mensajes: ['Pide por WhatsApp al 829-352-9902', 'Síguenos en Instagram @ross_.creations', 'Creamos para ti'] },
+  { nombre: 'Black Friday', fondo: '#000000', texto: '#F78BB8', emojis: '🖤🛍️💸',
+    mensajes: ['BLACK FRIDAY: descuentos en toda la tienda', 'Solo por tiempo limitado', 'Pide por WhatsApp'] },
+  { nombre: 'Navidad', fondo: '#A50F1C', texto: '#FFFFFF', emojis: '🎄🎁❄️✨',
+    mensajes: ['Feliz Navidad: arreglos y regalos navideños', 'Reserva tu pedido con tiempo', 'Creamos para ti'] },
+  { nombre: 'San Valentín', fondo: '#F78BB8', texto: '#111014', emojis: '💖🌹💌',
+    mensajes: ['Especial de San Valentín', 'Rosas, detalles y sorpresas para tu persona favorita'] },
+  { nombre: 'Día de las Madres', fondo: '#FFEAF3', texto: '#B5286A', emojis: '🌸💐🌷',
+    mensajes: ['Feliz Día de las Madres', 'Flores y detalles para mamá'] },
+];
+
+$('franja-plantillas').innerHTML = PLANTILLAS.map((p, i) =>
+  `<button type="button" class="chip" data-plantilla="${i}">${esc(p.nombre)}</button>`).join('');
+$('franja-plantillas').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-plantilla]');
+  if (!b) return;
+  const { nombre, ...p } = PLANTILLAS[Number(b.dataset.plantilla)];
+  llenarFranja({ ...franjaDelFormulario(), ...p, activa: true });
+  aviso(`Plantilla «${nombre}» aplicada. Toca «Guardar franja» para publicarla.`);
+});
+
+function llenarFranja(f) {
+  $('franja-activa').checked = !!f.activa;
+  $('franja-mensajes').value = (f.mensajes || []).join('\n');
+  $('franja-emojis').value = f.emojis || '';
+  $('franja-fondo').value = f.fondo || '#111014';
+  $('franja-texto').value = f.texto || '#F78BB8';
+  $('franja-velocidad').value = f.velocidad || 'normal';
+  previaFranja();
+}
+
+function franjaDelFormulario() {
+  return {
+    activa: $('franja-activa').checked,
+    mensajes: $('franja-mensajes').value.split('\n').map((m) => m.trim()).filter(Boolean),
+    emojis: separarEmojis($('franja-emojis').value).slice(0, 6).join(''),
+    fondo: $('franja-fondo').value,
+    texto: $('franja-texto').value,
+    velocidad: $('franja-velocidad').value,
+  };
+}
+
+function luminancia(hex) {
+  const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+    .map((x) => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+}
+function contraste(a, b) {
+  const [x, y] = [luminancia(a), luminancia(b)].sort((m, n) => n - m);
+  return (x + 0.05) / (y + 0.05);
+}
+
+function previaFranja() {
+  const f = franjaDelFormulario();
+  $('franja-previa').innerHTML = htmlFranja({ ...f, activa: true }) ||
+    '<p class="ayuda">Escribe al menos un mensaje para ver la franja.</p>';
+  const c = contraste(f.fondo, f.texto);
+  $('franja-contraste').textContent = c < 3
+    ? '⚠️ Esos colores se parecen mucho: las letras costarán leerse. Prueba un fondo más oscuro o letras más claras.'
+    : (f.activa ? '' : 'La franja está apagada: no se mostrará en la tienda.');
+}
+['franja-activa', 'franja-mensajes', 'franja-emojis', 'franja-fondo', 'franja-texto', 'franja-velocidad']
+  .forEach((id) => $(id).addEventListener('input', previaFranja));
+
+$('form-franja').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const f = franjaDelFormulario();
+  const error = $('franja-error');
+  if (f.activa && !f.mensajes.length) { error.textContent = 'Escribe al menos un mensaje, o apaga la franja.'; return; }
+  error.textContent = '';
+  const boton = $('franja-guardar');
+  boton.disabled = true; boton.textContent = 'Guardando…';
+  try {
+    await api.guardarAjuste('franja', f);
+    franjaGuardada = f;
+    aviso(MODO_DEMO ? 'Modo prueba: la franja no se guardó.' : 'Franja guardada. Ya se ve en la tienda.');
+  } catch (fallo) {
+    console.error(fallo);
+    error.textContent = 'No se pudo guardar. Revisa tu conexión e inténtalo de nuevo.';
+  } finally {
+    boton.disabled = false; boton.textContent = 'Guardar franja';
   }
 });
 

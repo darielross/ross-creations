@@ -1,8 +1,9 @@
 // Panel de administración: inicio de sesión y edición de productos.
 // Con ?demo funciona con datos de ejemplo en memoria (nada se guarda).
 import { CATEGORIAS, LOGO_ORIGINAL } from './config.js';
-import { MODO_DEMO, cliente, esc, precio, FOTO_VACIA, enlace, obtenerAjustes, guardarAjuste, FRANJA_PREDETERMINADA } from './datos.js';
+import { MODO_DEMO, cliente, esc, precio, FOTO_VACIA, enlace, obtenerAjustes, guardarAjuste, FRANJA_PREDETERMINADA, obtenerResenas } from './datos.js';
 import { htmlFranja, separarEmojis } from './franja.js';
+import { estrellasHTML } from './resenas.js';
 
 // Hay que leer la dirección ANTES de crear el cliente de Supabase, porque él la limpia.
 const HASH_INICIAL = location.hash;
@@ -10,10 +11,10 @@ const VIENE_A_ELEGIR_CLAVE = /type=(invite|recovery)/.test(HASH_INICIAL);
 const EDITAR_INICIAL = decodeURIComponent((HASH_INICIAL.match(/editar=([^&]+)/) || [])[1] || '');
 
 const $ = (id) => document.getElementById(id);
-const vistas = ['vista-cargando', 'vista-login', 'vista-clave', 'vista-sin-permiso', 'vista-panel', 'vista-form', 'vista-tienda'];
+const vistas = ['vista-cargando', 'vista-login', 'vista-clave', 'vista-sin-permiso', 'vista-panel', 'vista-form', 'vista-tienda', 'vista-resenas', 'vista-resena-form'];
 function mostrar(vista) {
   vistas.forEach((v) => $(v).classList.toggle('oculto', v !== vista));
-  const conPestanas = vista === 'vista-panel' || vista === 'vista-tienda';
+  const conPestanas = ['vista-panel', 'vista-tienda', 'vista-resenas'].includes(vista);
   $('pestanas').classList.toggle('oculto', !conPestanas);
   $('pestanas').querySelectorAll('button').forEach((b) => b.setAttribute('aria-current', String(b.dataset.vista === vista)));
   window.scrollTo(0, 0);
@@ -81,6 +82,19 @@ const apiReal = {
   },
   ajustes: () => obtenerAjustes(),
   guardarAjuste: (clave, valor) => guardarAjuste(clave, valor),
+  resenas: () => obtenerResenas(),
+  async guardarResena(datos, id) {
+    const sb = await cliente();
+    const consulta = id ? sb.from('resenas').update(datos).eq('id', id) : sb.from('resenas').insert(datos);
+    const { data, error } = await consulta.select().single();
+    if (error) throw error;
+    return data;
+  },
+  async borrarResena(id) {
+    const sb = await cliente();
+    const { error } = await sb.from('resenas').delete().eq('id', id);
+    if (error) throw error;
+  },
   async borrarFotos(urls) {
     const marca = `/object/public/${BUCKET}/`;
     const rutas = urls.filter((u) => u.includes(marca)).map((u) => decodeURIComponent(u.split(marca)[1]));
@@ -91,7 +105,8 @@ const apiReal = {
 };
 
 async function crearApiDemo() {
-  const { PRODUCTOS_DEMO, CATEGORIAS_DEMO } = await import('./demo.js');
+  const { PRODUCTOS_DEMO, CATEGORIAS_DEMO, RESENAS_DEMO } = await import('./demo.js');
+  const resenasDemo = RESENAS_DEMO.map((r) => ({ ...r }));
   let siguiente = 1;
   const productos = PRODUCTOS_DEMO.map((p) => ({ ...p, id: siguiente++ }));
   return {
@@ -113,6 +128,13 @@ async function crearApiDemo() {
     async subirArchivo(blob) { return this.subirFoto(blob); },
     ajustes: () => obtenerAjustes(),
     async guardarAjuste() {},
+    resenas: async () => resenasDemo.map((r) => ({ ...r })),
+    async guardarResena(datos, id) {
+      if (id) { Object.assign(resenasDemo.find((r) => r.id === id), datos); return { ...datos, id }; }
+      const nueva = { ...datos, id: Date.now(), creado: new Date().toISOString() };
+      resenasDemo.unshift(nueva); return { ...nueva };
+    },
+    async borrarResena(id) { resenasDemo.splice(resenasDemo.findIndex((r) => r.id === id), 1); },
   };
 }
 
@@ -223,6 +245,7 @@ async function entrarAlPanel() {
   pintarLista();
   mostrar('vista-panel');
   api.ajustes().then(cargarAjustesTienda).catch(console.error);
+  cargarResenas();
   if (EDITAR_INICIAL) {
     const p = productos.find((x) => x.codigo === EDITAR_INICIAL);
     if (p) abrirFormulario(p);
@@ -631,6 +654,164 @@ $('form-franja').addEventListener('submit', async (e) => {
   } finally {
     boton.disabled = false; boton.textContent = 'Guardar franja';
   }
+});
+
+// =============================================================
+// Reseñas
+// =============================================================
+let resenas = [];
+let resenaEditando = null;
+let resenaFoto = { url: '', blob: null };   // foto elegida en el formulario
+let resenaFotoQuitada = '';                 // foto ya subida que hay que borrar al guardar
+let estrellasElegidas = 5;
+
+async function cargarResenas() {
+  try { resenas = await api.resenas(); } catch (e) { console.error(e); resenas = []; }
+  pintarResenasAdmin();
+}
+
+function pintarResenasAdmin() {
+  $('conteo-resenas').textContent = `(${resenas.length})`;
+  $('lista-resenas').innerHTML = resenas.length ? resenas.map((r) => `
+    <li class="fila-producto ${r.visible ? '' : 'apagado'}" data-id="${r.id}">
+      ${r.foto ? `<img src="${esc(r.foto)}" alt="" loading="lazy">` : `<span class="resena-inicial-admin">${esc((r.nombre || '?').charAt(0).toUpperCase())}</span>`}
+      <div class="datos">
+        <strong>${esc(r.nombre)}</strong>
+        <small>${esc(r.texto)}</small>
+        ${estrellasHTML(r.estrellas)}
+      </div>
+      <div class="controles">
+        <button type="button" class="mini" data-resena-visible aria-pressed="${r.visible}">${r.visible ? 'Visible' : 'Oculta'}</button>
+        <button type="button" class="boton boton-claro boton-chico" data-resena-editar>Editar</button>
+      </div>
+    </li>`).join('') : '<li class="vacio">Todavía no hay reseñas. Cuando un cliente te escriba algo bonito, toca «+ Nueva» y súbelo.</li>';
+}
+
+$('lista-resenas').addEventListener('click', async (e) => {
+  const fila = e.target.closest('[data-id]');
+  if (!fila) return;
+  const r = resenas.find((x) => String(x.id) === fila.dataset.id);
+  if (e.target.closest('[data-resena-editar]')) return abrirResena(r);
+  if (e.target.closest('[data-resena-visible]')) {
+    try {
+      await api.guardarResena({ visible: !r.visible }, r.id);
+      r.visible = !r.visible;
+      pintarResenasAdmin();
+      aviso(r.visible ? 'La reseña se ve en la tienda.' : 'Reseña oculta.');
+    } catch (fallo) { console.error(fallo); aviso('No se pudo guardar el cambio.'); }
+  }
+});
+
+function pintarEstrellasSelector() {
+  $('r-estrellas').querySelectorAll('button').forEach((b) => {
+    const activa = Number(b.dataset.n) <= estrellasElegidas;
+    b.classList.toggle('activa', activa);
+    b.setAttribute('aria-checked', String(Number(b.dataset.n) === estrellasElegidas));
+  });
+}
+$('r-estrellas').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-n]');
+  if (!b) return;
+  estrellasElegidas = Number(b.dataset.n);
+  pintarEstrellasSelector();
+});
+
+function pintarFotoResena() {
+  const tiene = !!resenaFoto.url;
+  $('r-foto-vista').classList.toggle('oculto', !tiene);
+  if (tiene) $('r-foto-vista').src = resenaFoto.url;
+  $('r-foto-quitar').classList.toggle('oculto', !tiene);
+  $('r-foto-texto').textContent = tiene ? 'Cambiar foto' : 'Agregar foto';
+}
+
+function abrirResena(r = null) {
+  resenaEditando = r;
+  if (resenaFoto.blob) URL.revokeObjectURL(resenaFoto.url);
+  resenaFoto = { url: r?.foto || '', blob: null };
+  resenaFotoQuitada = '';
+  estrellasElegidas = r?.estrellas || 5;
+  $('resena-titulo').textContent = r ? 'Editar reseña' : 'Nueva reseña';
+  $('r-nombre').value = r?.nombre || '';
+  $('r-texto').value = r?.texto || '';
+  $('r-visible').checked = r ? r.visible : true;
+  $('r-producto').innerHTML = '<option value="">Ninguno</option>' + productos
+    .map((p) => `<option value="${esc(p.codigo)}">${esc(p.nombre)} (${esc(p.codigo)})</option>`).join('');
+  $('r-producto').value = r?.producto_codigo || '';
+  $('borrar-resena').classList.toggle('oculto', !r);
+  $('resena-error').textContent = '';
+  pintarEstrellasSelector();
+  pintarFotoResena();
+  mostrar('vista-resena-form');
+}
+
+$('nueva-resena').addEventListener('click', () => abrirResena());
+$('volver-resena').addEventListener('click', () => mostrar('vista-resenas'));
+
+$('r-foto').addEventListener('change', async (e) => {
+  const archivo = e.target.files[0];
+  e.target.value = '';
+  if (!archivo) return;
+  try {
+    const blob = await comprimir(archivo);
+    if (resenaFoto.blob) URL.revokeObjectURL(resenaFoto.url);
+    else if (resenaFoto.url) resenaFotoQuitada = resenaFoto.url;
+    resenaFoto = { url: URL.createObjectURL(blob), blob };
+    pintarFotoResena();
+  } catch (fallo) { console.error(fallo); aviso('No se pudo leer la foto.'); }
+});
+
+$('r-foto-quitar').addEventListener('click', () => {
+  if (resenaFoto.blob) URL.revokeObjectURL(resenaFoto.url);
+  else if (resenaFoto.url) resenaFotoQuitada = resenaFoto.url;
+  resenaFoto = { url: '', blob: null };
+  pintarFotoResena();
+});
+
+$('form-resena').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const error = $('resena-error');
+  const datos = {
+    nombre: $('r-nombre').value.trim(),
+    texto: $('r-texto').value.trim(),
+    estrellas: estrellasElegidas,
+    producto_codigo: $('r-producto').value || null,
+    visible: $('r-visible').checked,
+  };
+  if (!datos.nombre) return (error.textContent = 'Falta el nombre del cliente.');
+  if (!datos.texto) return (error.textContent = 'Falta el comentario.');
+  error.textContent = '';
+  const boton = $('guardar-resena');
+  boton.disabled = true; boton.textContent = 'Guardando…';
+  try {
+    if (resenaFoto.blob) {
+      boton.textContent = 'Subiendo foto…';
+      datos.foto = await api.subirArchivo(resenaFoto.blob, `resenas/${Date.now()}.${resenaFoto.blob.type === 'image/webp' ? 'webp' : 'jpg'}`);
+    } else datos.foto = resenaFoto.url;
+    const guardada = await api.guardarResena(datos, resenaEditando?.id);
+    if (resenaFotoQuitada) api.borrarFotos([resenaFotoQuitada]).catch(console.error);
+    if (resenaEditando) Object.assign(resenaEditando, guardada);
+    else resenas.unshift(guardada);
+    pintarResenasAdmin();
+    mostrar('vista-resenas');
+    aviso(resenaEditando ? 'Reseña actualizada.' : 'Reseña publicada. ¡Gracias, cliente feliz!');
+  } catch (fallo) {
+    console.error(fallo);
+    error.textContent = 'No se pudo guardar. Revisa tu conexión e inténtalo de nuevo.';
+  } finally {
+    boton.disabled = false; boton.textContent = 'Guardar reseña';
+  }
+});
+
+$('borrar-resena').addEventListener('click', async () => {
+  if (!resenaEditando || !confirm(`¿Borrar la reseña de ${resenaEditando.nombre}? Si solo quieres esconderla, apaga «Mostrar en la tienda».`)) return;
+  try {
+    await api.borrarResena(resenaEditando.id);
+    if (resenaEditando.foto) api.borrarFotos([resenaEditando.foto]).catch(console.error);
+    resenas = resenas.filter((r) => r.id !== resenaEditando.id);
+    pintarResenasAdmin();
+    mostrar('vista-resenas');
+    aviso('Reseña borrada.');
+  } catch (fallo) { console.error(fallo); aviso('No se pudo borrar la reseña.'); }
 });
 
 arrancar().catch((fallo) => {

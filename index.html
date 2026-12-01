@@ -53,11 +53,16 @@
         <div class="cuadricula" id="destacados"><p class="cargando">Cargando…</p></div>
       </div>
     </section>
+
+    <section class="seccion">
+      <div class="contenedor" id="resenas"></div>
+    </section>
   </main>
 
   <script type="module">
     import { NOMBRE_TIENDA, FRASE_TIENDA, WHATSAPP, CATEGORIAS, INSTAGRAM } from './js/config.js';
-    import { obtenerProductos, sesionAdmin, esc, enlace, precio, logoGuardado } from './js/datos.js';
+    import { obtenerProductos, obtenerResenas, sesionAdmin, esc, enlace, precio, logoGuardado } from './js/datos.js';
+    import { pintarResenas } from './js/resenas.js';
     import { montarMarco, pintarCuadricula, ICONO_WHATSAPP, ICONO_INSTAGRAM, mensajeError, revelar } from './js/comun.js';
     import { mostrarEntrada } from './js/entrada.js';
     import { pintarLookbook } from './js/lookbook.js';
@@ -86,12 +91,16 @@
 
     const caja = document.getElementById('destacados');
     try {
-      const [productos, admin] = await Promise.all([obtenerProductos(), sesionAdmin().catch(() => null)]);
+      const [productos, admin, resenas] = await Promise.all([
+        obtenerProductos(), sesionAdmin().catch(() => null), obtenerResenas().catch(() => []),
+      ]);
       const disponibles = productos.filter((p) => p.disponible);
       let lista = disponibles.filter((p) => p.destacado);
       if (!lista.length) lista = disponibles.slice(0, 8);
       pintarCuadricula(caja, lista, !!admin, 'Muy pronto verás aquí nuestros productos.');
-      pintarLookbook(document.getElementById('lookbook'), new Map(disponibles.map((p) => [p.codigo, p])));
+      const mapa = new Map(disponibles.map((p) => [p.codigo, p]));
+      pintarLookbook(document.getElementById('lookbook'), mapa);
+      pintarResenas(document.getElementById('resenas'), resenas, mapa);
       revelar();
       armarCarrusel(lista.filter((p) => p.fotos?.length).slice(0, 5));
     } catch (e) {

@@ -106,6 +106,16 @@ export function aplicarLogo(url) {
   document.querySelectorAll('link[rel="icon"]').forEach((l) => { l.href = url; });
 }
 
+// ---------- Reseñas ----------
+
+export async function obtenerResenas() {
+  if (MODO_DEMO) return (await demo()).RESENAS_DEMO;
+  const sb = await cliente();
+  const { data, error } = await sb.from('resenas').select('*').order('creado', { ascending: false });
+  if (error) throw error;
+  return data;
+}
+
 // ---------- Sesión ----------
 
 export async function sesionAdmin() {

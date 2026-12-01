@@ -280,20 +280,51 @@ dialog.hoja::backdrop { background: rgba(20, 16, 22, 0.45); }
 .galeria img[data-zoom] { cursor: zoom-in; }
 .vista-botones { display: grid; gap: 0.5rem; }
 
-/* ----- Botón flotante "Mi pedido" ----- */
-.boton-pedido {
+/* ----- Botones flotantes: Mi pedido, WhatsApp e Instagram ----- */
+.flotantes {
   position: fixed; right: 1rem; z-index: 25; bottom: calc(var(--alto-nav) + 0.9rem + env(safe-area-inset-bottom));
-  display: inline-flex; align-items: center; gap: 0.5rem; min-height: 52px; padding: 0 1.1rem;
+  display: flex; flex-direction: column; align-items: flex-end; gap: 0.6rem; pointer-events: none;
+}
+.flotantes > * { pointer-events: auto; }
+@media (min-width: 900px) { .flotantes { bottom: 1.5rem; } }
+.boton-pedido {
+  position: relative; display: inline-flex; align-items: center; gap: 0.5rem; min-height: 52px; padding: 0 1.1rem;
   border: 0; border-radius: 999px; background: var(--texto); color: var(--blanco);
   font: 800 0.95rem var(--fuente-texto); box-shadow: 0 8px 22px rgba(20, 16, 22, 0.28); cursor: pointer;
 }
 .boton-pedido svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
 .boton-pedido .cantidad { min-width: 24px; height: 24px; padding: 0 6px; border-radius: 999px; background: var(--rosa-logo); color: var(--negro); display: grid; place-items: center; font-size: 0.8rem; }
-@media (min-width: 900px) { .boton-pedido { bottom: 1.5rem; } }
-@media (prefers-reduced-motion: no-preference) {
-  .boton-pedido.salto { animation: salto 0.45s cubic-bezier(.3,1.6,.5,1); }
-  @keyframes salto { 0% { transform: scale(1); } 40% { transform: scale(1.15); } 100% { transform: scale(1); } }
+.flotante {
+  width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; color: var(--blanco);
+  box-shadow: 0 6px 18px rgba(20, 16, 22, 0.25); transition: transform 0.15s;
 }
+.flotante:active { transform: scale(0.92); }
+.flotante svg { width: 26px; height: 26px; fill: currentColor; }
+.flotante-whatsapp { background: #25D366; }
+.flotante-instagram { background: radial-gradient(circle at 30% 107%, #FDF497 0%, #FD5949 45%, #D6249F 60%, #285AEB 90%); }
+
+/* Destello al agregar al pedido */
+.pedido-chispas { position: absolute; left: 50%; top: 50%; pointer-events: none; }
+.pedido-chispas i { position: absolute; width: 9px; height: 9px; margin: -4.5px; background: var(--rosa-logo);
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  animation: pedido-chispa 0.9s ease-out var(--d) both; }
+@keyframes pedido-chispa {
+  0% { opacity: 0; transform: translate(0, 0) scale(0.3); }
+  25% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--x), var(--y)) scale(1.3) rotate(120deg); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .boton-pedido.destello { animation: pedido-brillo 1.2s ease-out; }
+  .boton-pedido.destello .cantidad { animation: cantidad-salto 0.5s cubic-bezier(.3,1.8,.5,1); }
+  @keyframes pedido-brillo {
+    0% { transform: scale(1); box-shadow: 0 8px 22px rgba(20,16,22,.28); }
+    15% { transform: scale(1.12); box-shadow: 0 0 0 4px rgba(247,139,184,.9), 0 0 34px 10px rgba(247,139,184,.75); background: #2A1720; }
+    45% { transform: scale(1); box-shadow: 0 0 0 2px rgba(247,139,184,.6), 0 0 22px 6px rgba(247,139,184,.5); }
+    100% { box-shadow: 0 8px 22px rgba(20,16,22,.28); }
+  }
+  @keyframes cantidad-salto { 0% { transform: scale(1); } 50% { transform: scale(1.6); } 100% { transform: scale(1); } }
+}
+@media (prefers-reduced-motion: reduce) { .boton-pedido.destello { box-shadow: 0 0 0 3px var(--rosa-logo); } }
 
 .lista-pedido { list-style: none; margin: 0 0 1rem; padding: 0; display: grid; gap: 0.6rem; }
 .item-pedido { display: grid; grid-template-columns: 64px 1fr auto; gap: 0.75rem; align-items: center; background: var(--blanco); border-radius: 14px; padding: 0.55rem; }
@@ -457,3 +488,26 @@ dialog.visor::backdrop { background: #141016; }
 .punto-etiqueta.derecha { left: calc(100% + 10px); }
 .punto-etiqueta.izquierda { right: calc(100% + 10px); }
 .punto-etiqueta.arriba { top: auto; bottom: calc(100% + 8px); transform: none; right: -6px; }
+
+/* =============================================================
+   Clientes felices
+   ============================================================= */
+.resenas-cabecera { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 0.5rem 1rem; margin-bottom: 1rem; }
+.resenas-cabecera .look-sobre { color: var(--acento-texto); }
+.resenas-cabecera h2 { margin: 0.25rem 0 0; font-size: 1.6rem; }
+.resenas-promedio { display: grid; justify-items: end; font-size: 0.85rem; color: var(--texto-suave); font-weight: 700; }
+.estrellas { color: #E9A23B; letter-spacing: 0.08em; font-size: 1.05rem; }
+.estrellas-vacias { color: #E6D9DF; }
+.resenas-pista { display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 0.25rem 0.25rem 1rem; margin: 0 -0.25rem; scrollbar-width: none; }
+.resenas-pista::-webkit-scrollbar { display: none; }
+.resena { flex: none; width: min(82%, 330px); margin: 0; scroll-snap-align: start; background: var(--blanco); border-radius: 20px; overflow: hidden; box-shadow: var(--sombra); display: flex; flex-direction: column; border: 1px solid var(--borde-suave); }
+.resena img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; cursor: zoom-in; background: var(--rosa-suave); }
+.resena-cuerpo { padding: 1rem 1.1rem 1.1rem; display: grid; gap: 0.6rem; flex: 1; align-content: start; }
+.resena blockquote { margin: 0; font-family: var(--fuente-titulos); font-size: 1.05rem; line-height: 1.45; }
+.resena figcaption { display: flex; align-items: center; gap: 0.6rem; margin-top: auto; }
+.resena figcaption span:last-child { display: grid; font-size: 0.88rem; }
+.resena figcaption a { color: var(--acento-texto); font-weight: 700; text-decoration: none; font-size: 0.82rem; }
+.resena-inicial { width: 38px; height: 38px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--negro); color: var(--rosa-logo); font-weight: 800; }
+.resenas-flechas { display: none; justify-content: flex-end; gap: 0.5rem; }
+.resenas-flechas button { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--borde); background: var(--blanco); font-size: 1.4rem; cursor: pointer; color: var(--texto); }
+@media (hover: hover) { .resenas-flechas { display: flex; } }

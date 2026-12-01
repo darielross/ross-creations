@@ -56,3 +56,10 @@ export const PRODUCTOS_DEMO = [
   p('AC-005', 'Pulsera de cadena dorada', 9, 650, ['img/lookbook/pulsera-1.webp', 'img/lookbook/modelo-1.webp']),
   p('AC-003', 'Pulsera navideña', 11, 700, [dibujo('#F3C6D6', pulsera('#EC407A'))], { etiqueta: 'Temporada' }),
 ];
+
+// Reseñas de EJEMPLO (solo se ven con ?demo; las reales las sube la dueña desde el panel)
+export const RESENAS_DEMO = [
+  { id: 1, nombre: 'Clienta de ejemplo', texto: 'Así se verá una reseña con foto. Aquí va lo que la clienta escribió sobre su pedido.', estrellas: 5, foto: dibujo('#FFEAF3', ramo('#F78BB8', '#B5286A')), producto_codigo: 'FL-001', visible: true, creado: '2026-11-28' },
+  { id: 2, nombre: 'Cliente de ejemplo', texto: 'Una reseña sin foto se ve así: solo el comentario, las estrellas y el nombre.', estrellas: 5, foto: '', producto_codigo: 'DE-001', visible: true, creado: '2026-11-27' },
+  { id: 3, nombre: 'Otra clienta de ejemplo', texto: 'Las reseñas se deslizan de lado y se pueden ocultar desde el panel sin borrarlas.', estrellas: 4, foto: dibujo('#111014', cadena('#F78BB8')), producto_codigo: 'AC-001', visible: true, creado: '2026-11-25' },
+];

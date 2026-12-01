@@ -75,8 +75,70 @@
     <!-- Pestañas del panel -->
     <nav class="pestanas oculto" id="pestanas" aria-label="Secciones del panel">
       <button type="button" data-vista="vista-panel" aria-current="true">Productos</button>
+      <button type="button" data-vista="vista-resenas" aria-current="false">Reseñas</button>
       <button type="button" data-vista="vista-tienda" aria-current="false">Logo y franja</button>
     </nav>
+
+    <!-- Reseñas: lista -->
+    <section id="vista-resenas" class="oculto">
+      <div class="panel-titulo">
+        <h1>Reseñas <span id="conteo-resenas" class="conteo"></span></h1>
+        <button class="boton" type="button" id="nueva-resena">+ Nueva</button>
+      </div>
+      <p class="ayuda">Comentarios de clientes reales. Salen en la portada en «Clientes felices». Pide permiso antes de publicar su nombre o su foto.</p>
+      <ul class="lista-admin" id="lista-resenas"></ul>
+    </section>
+
+    <!-- Reseñas: formulario -->
+    <section id="vista-resena-form" class="oculto">
+      <div class="panel-titulo">
+        <button type="button" class="volver" id="volver-resena" aria-label="Volver a las reseñas">←</button>
+        <h1 id="resena-titulo">Nueva reseña</h1>
+      </div>
+      <form id="form-resena" class="tarjeta-form" novalidate>
+        <div class="campo">
+          <label for="r-nombre">Nombre del cliente</label>
+          <input id="r-nombre" maxlength="60" placeholder="Ej.: María P." required>
+          <span class="ayuda">Puedes poner solo el nombre y la inicial del apellido.</span>
+        </div>
+        <div class="campo">
+          <label for="r-texto">Lo que dijo</label>
+          <textarea id="r-texto" maxlength="400" placeholder="Copia aquí su mensaje o lo que te dijo" required></textarea>
+        </div>
+        <div class="campo">
+          <label>Estrellas</label>
+          <div class="selector-estrellas" id="r-estrellas" role="radiogroup" aria-label="Estrellas">
+            <button type="button" data-n="1" aria-label="1 estrella">★</button>
+            <button type="button" data-n="2" aria-label="2 estrellas">★</button>
+            <button type="button" data-n="3" aria-label="3 estrellas">★</button>
+            <button type="button" data-n="4" aria-label="4 estrellas">★</button>
+            <button type="button" data-n="5" aria-label="5 estrellas">★</button>
+          </div>
+        </div>
+        <div class="campo">
+          <label>Foto (opcional)</label>
+          <div class="resena-foto-editor">
+            <img id="r-foto-vista" alt="" class="oculto">
+            <div class="logo-acciones">
+              <label class="boton boton-claro">
+                <span id="r-foto-texto">Agregar foto</span>
+                <input type="file" id="r-foto" accept="image/*" hidden>
+              </label>
+              <button type="button" class="enlace-simple oculto" id="r-foto-quitar">Quitar foto</button>
+              <span class="ayuda">El pedido entregado o una captura del chat.</span>
+            </div>
+          </div>
+        </div>
+        <div class="campo">
+          <label for="r-producto">Producto que compró (opcional)</label>
+          <select id="r-producto"><option value="">Ninguno</option></select>
+        </div>
+        <label class="interruptor"><input type="checkbox" id="r-visible" checked><span>Mostrar en la tienda</span></label>
+        <p class="error" id="resena-error" role="alert"></p>
+        <button class="boton boton-ancho" type="submit" id="guardar-resena">Guardar reseña</button>
+        <button class="boton boton-peligro boton-ancho oculto" type="button" id="borrar-resena">Borrar reseña</button>
+      </form>
+    </section>
 
     <!-- Ajustes de la tienda: logo y franja -->
     <section id="vista-tienda" class="oculto">

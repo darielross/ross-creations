@@ -48,3 +48,7 @@ js/         config.js, datos.js, comun.js, admin.js, demo.js
 img/        icono.svg
 supabase/   scripts SQL (ya aplicados al proyecto)
 ```
+
+## Antes de cada publicación
+
+Ejecuta `python3 herramientas/versionar.py` antes de subir cambios. Pone un número de versión a los archivos CSS y JS para que los celulares no mezclen archivos nuevos con copias viejas guardadas en su memoria (si pasa, la página puede quedarse en blanco).

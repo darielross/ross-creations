@@ -1,9 +1,9 @@
 // Panel de administración: inicio de sesión y edición de productos.
 // Con ?demo funciona con datos de ejemplo en memoria (nada se guarda).
-import { CATEGORIAS, LOGO_ORIGINAL } from './config.js';
-import { MODO_DEMO, cliente, esc, precio, FOTO_VACIA, enlace, obtenerAjustes, guardarAjuste, FRANJA_PREDETERMINADA, obtenerResenas } from './datos.js';
-import { htmlFranja, separarEmojis } from './franja.js';
-import { estrellasHTML } from './resenas.js';
+import { CATEGORIAS, LOGO_ORIGINAL } from './config.js?v=0ee61b91';
+import { MODO_DEMO, cliente, esc, precio, FOTO_VACIA, enlace, obtenerAjustes, guardarAjuste, FRANJA_PREDETERMINADA, obtenerResenas } from './datos.js?v=0ee61b91';
+import { htmlFranja, separarEmojis } from './franja.js?v=0ee61b91';
+import { estrellasHTML } from './resenas.js?v=0ee61b91';
 
 // Hay que leer la dirección ANTES de crear el cliente de Supabase, porque él la limpia.
 const HASH_INICIAL = location.hash;
@@ -105,7 +105,7 @@ const apiReal = {
 };
 
 async function crearApiDemo() {
-  const { PRODUCTOS_DEMO, CATEGORIAS_DEMO, RESENAS_DEMO } = await import('./demo.js');
+  const { PRODUCTOS_DEMO, CATEGORIAS_DEMO, RESENAS_DEMO } = await import('./demo.js?v=0ee61b91');
   const resenasDemo = RESENAS_DEMO.map((r) => ({ ...r }));
   let siguiente = 1;
   const productos = PRODUCTOS_DEMO.map((p) => ({ ...p, id: siguiente++ }));

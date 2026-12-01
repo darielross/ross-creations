@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/estilos.css">
+  <link rel="stylesheet" href="css/estilos.css?v=0ee61b91">
 </head>
 <body>
   <main>
@@ -60,13 +60,13 @@
   </main>
 
   <script type="module">
-    import { NOMBRE_TIENDA, FRASE_TIENDA, WHATSAPP, CATEGORIAS, INSTAGRAM } from './js/config.js';
-    import { obtenerProductos, obtenerResenas, sesionAdmin, esc, enlace, precio, logoGuardado } from './js/datos.js';
-    import { pintarResenas } from './js/resenas.js';
-    import { montarMarco, pintarCuadricula, ICONO_WHATSAPP, ICONO_INSTAGRAM, mensajeError, revelar } from './js/comun.js';
-    import { mostrarEntrada } from './js/entrada.js';
-    import { pintarLookbook } from './js/lookbook.js';
-    import { iniciarPetalos } from './js/petalos.js';
+    import { NOMBRE_TIENDA, FRASE_TIENDA, WHATSAPP, CATEGORIAS, INSTAGRAM } from './js/config.js?v=0ee61b91';
+    import { obtenerProductos, obtenerResenas, sesionAdmin, esc, enlace, precio, logoGuardado } from './js/datos.js?v=0ee61b91';
+    import { pintarResenas } from './js/resenas.js?v=0ee61b91';
+    import { montarMarco, pintarCuadricula, ICONO_WHATSAPP, ICONO_INSTAGRAM, mensajeError, revelar } from './js/comun.js?v=0ee61b91';
+    import { mostrarEntrada } from './js/entrada.js?v=0ee61b91';
+    import { pintarLookbook } from './js/lookbook.js?v=0ee61b91';
+    import { iniciarPetalos } from './js/petalos.js?v=0ee61b91';
 
     mostrarEntrada({ forzar: new URLSearchParams(location.search).has('entrada') });
     document.querySelector('.marca-logo').src = logoGuardado();

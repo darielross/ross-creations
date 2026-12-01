@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/estilos.css">
+  <link rel="stylesheet" href="css/estilos.css?v=0ee61b91">
 </head>
 <body>
   <main class="contenedor">
@@ -34,10 +34,10 @@
   </main>
 
   <script type="module">
-    import { NOMBRE_TIENDA } from './js/config.js';
-    import { obtenerProductos, obtenerCategorias, sesionAdmin, categoriaPorSlug, esc } from './js/datos.js';
-    import { montarMarco, pintarCuadricula, mensajeError, revelar } from './js/comun.js';
-    import { pintarLookbook } from './js/lookbook.js';
+    import { NOMBRE_TIENDA } from './js/config.js?v=0ee61b91';
+    import { obtenerProductos, obtenerCategorias, sesionAdmin, categoriaPorSlug, esc } from './js/datos.js?v=0ee61b91';
+    import { montarMarco, pintarCuadricula, mensajeError, revelar } from './js/comun.js?v=0ee61b91';
+    import { pintarLookbook } from './js/lookbook.js?v=0ee61b91';
 
     const params = new URLSearchParams(location.search);
     const slug = params.get('c') || 'todos';

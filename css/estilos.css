@@ -623,3 +623,4 @@ dialog.visor::backdrop { background: #141016; }
 .resenas-puntos span.activo { width: 22px; background: var(--acento-texto); }
 @media (hover: hover) { .resenas-puntos { display: none; } }
 .resenas-pista { align-items: flex-start; }
+.caja-lazo { filter: drop-shadow(0 0 8px rgba(247, 139, 184, 0.75)); }

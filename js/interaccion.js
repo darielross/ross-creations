@@ -1,7 +1,7 @@
 // Interactividad de la tienda: animaciones, lista de pedido, vista rápida y visor de fotos.
-import { WHATSAPP, INSTAGRAM } from './config.js?v=5f005a4e';
-import { esc, precio, enlace, FOTO_VACIA, logoGuardado, ajustesGuardados } from './datos.js?v=5f005a4e';
-import { estadoTienda, htmlAviso } from './horario.js?v=5f005a4e';
+import { WHATSAPP, INSTAGRAM } from './config.js?v=4e2a134a';
+import { esc, precio, enlace, FOTO_VACIA, logoGuardado, ajustesGuardados } from './datos.js?v=4e2a134a';
+import { estadoTienda, htmlAviso } from './horario.js?v=4e2a134a';
 
 const MOVIMIENTO_REDUCIDO = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -112,9 +112,17 @@ export function enviarConEnvoltura(url) {
         <rect class="caja-cinta" x="93" y="95" width="14" height="80" fill="#111014"/>
         <g class="caja-tapa"><rect x="38" y="78" width="124" height="24" rx="5" fill="#F9A8CB"/><rect x="93" y="78" width="14" height="24" fill="#111014"/></g>
         <g class="caja-lazo">
-          <path d="M100 78 C 78 50, 58 70, 100 78 Z" fill="#111014"/>
-          <path d="M100 78 C 122 50, 142 70, 100 78 Z" fill="#111014"/>
-          <circle cx="100" cy="77" r="6" fill="#F78BB8"/>
+          <!-- colitas -->
+          <path d="M97 80 L82 112 L90 110 L95 118 L100 82 Z" fill="#D6247A" stroke="#FFFFFF" stroke-width="1.5" stroke-linejoin="round"/>
+          <path d="M103 80 L118 112 L110 110 L105 118 L100 82 Z" fill="#D6247A" stroke="#FFFFFF" stroke-width="1.5" stroke-linejoin="round"/>
+          <!-- lazadas -->
+          <path d="M100 78 C 84 44, 46 46, 56 70 C 62 84, 86 84, 100 78 Z" fill="#E33B8C" stroke="#FFFFFF" stroke-width="2.5" stroke-linejoin="round"/>
+          <path d="M100 78 C 116 44, 154 46, 144 70 C 138 84, 114 84, 100 78 Z" fill="#E33B8C" stroke="#FFFFFF" stroke-width="2.5" stroke-linejoin="round"/>
+          <!-- brillos -->
+          <path d="M66 62 C 70 54, 80 54, 88 62" fill="none" stroke="#FFC3DD" stroke-width="3" stroke-linecap="round"/>
+          <path d="M112 62 C 120 54, 130 54, 134 62" fill="none" stroke="#FFC3DD" stroke-width="3" stroke-linecap="round"/>
+          <!-- nudo -->
+          <ellipse cx="100" cy="78" rx="10" ry="9" fill="#F78BB8" stroke="#FFFFFF" stroke-width="2.5"/>
         </g>
       </svg>
       <div class="envoltura-chispas">${Array.from({ length: 12 }, (_, i) => {

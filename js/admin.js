@@ -1,11 +1,11 @@
 // Panel de administración: inicio de sesión y edición de productos.
 // Con ?demo funciona con datos de ejemplo en memoria (nada se guarda).
-import { CATEGORIAS, LOGO_ORIGINAL } from './config.js?v=c3303c1b';
-import { MODO_DEMO, cliente, esc, precio, FOTO_VACIA, enlace, obtenerAjustes, guardarAjuste, FRANJA_PREDETERMINADA, obtenerResenas, HORARIO_PREDETERMINADO, obtenerLooks } from './datos.js?v=c3303c1b';
-import { htmlFranja, separarEmojis } from './franja.js?v=c3303c1b';
-import { estrellasHTML } from './resenas.js?v=c3303c1b';
-import { iniciarPetalos, resolverEfecto, efectoDeHoy, EFECTOS } from './petalos.js?v=c3303c1b';
-import { estadoTienda, NOMBRES_DIAS } from './horario.js?v=c3303c1b';
+import { CATEGORIAS, LOGO_ORIGINAL } from './config.js?v=f598481c';
+import { MODO_DEMO, cliente, esc, precio, FOTO_VACIA, enlace, obtenerAjustes, guardarAjuste, FRANJA_PREDETERMINADA, obtenerResenas, HORARIO_PREDETERMINADO, obtenerLooks } from './datos.js?v=f598481c';
+import { htmlFranja, separarEmojis } from './franja.js?v=f598481c';
+import { estrellasHTML } from './resenas.js?v=f598481c';
+import { iniciarPetalos, resolverEfecto, efectoDeHoy, EFECTOS } from './petalos.js?v=f598481c';
+import { estadoTienda, NOMBRES_DIAS } from './horario.js?v=f598481c';
 
 // Hay que leer la dirección ANTES de crear el cliente de Supabase, porque él la limpia.
 const HASH_INICIAL = location.hash;
@@ -126,7 +126,7 @@ const apiReal = {
 };
 
 async function crearApiDemo() {
-  const { PRODUCTOS_DEMO, CATEGORIAS_DEMO, RESENAS_DEMO, LOOKS_DEMO } = await import('./demo.js?v=c3303c1b');
+  const { PRODUCTOS_DEMO, CATEGORIAS_DEMO, RESENAS_DEMO, LOOKS_DEMO } = await import('./demo.js?v=f598481c');
   const looksDemo = LOOKS_DEMO.map((l) => ({ ...l }));
   const resenasDemo = RESENAS_DEMO.map((r) => ({ ...r }));
   let siguiente = 1;

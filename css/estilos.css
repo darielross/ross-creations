@@ -630,3 +630,14 @@ dialog.visor::backdrop { background: #141016; }
 .encabezado { top: var(--alto-franja, 0px); }
 .barra-filtros { top: calc(56px + var(--alto-franja, 0px)); }
 .aviso-tienda { top: calc(64px + var(--alto-franja, 0px) + env(safe-area-inset-top)); }
+/* Botón final de la envoltura (celular) */
+.envoltura-escena { cursor: pointer; }
+.envoltura-abrir { margin-top: 0.9rem; min-width: 240px; opacity: 0; transform: translateY(10px) scale(0.96); pointer-events: none; transition: opacity 0.35s, transform 0.35s; }
+.envoltura-abrir svg { width: 22px; height: 22px; fill: currentColor; }
+.envoltura.lista .envoltura-abrir { opacity: 1; transform: none; pointer-events: auto; }
+@media (prefers-reduced-motion: no-preference) {
+  .envoltura.lista .envoltura-abrir { animation: latido-boton 1.4s ease-in-out 0.4s infinite; }
+  @keyframes latido-boton { 0%, 100% { box-shadow: 0 0 0 0 rgba(247,139,184,.6); } 50% { box-shadow: 0 0 0 12px rgba(247,139,184,0); } }
+}
+.envoltura.lista .envoltura-barra { opacity: 0.4; }
+.envoltura-cancelar { color: #CDB9C3; margin-top: 0.4rem; }

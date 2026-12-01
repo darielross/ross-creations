@@ -1,6 +1,6 @@
 // Franja de anuncios que se mueve arriba del todo.
 // Los emojis forman un patrón suave de fondo; cada mensaje lleva su propio fondo para que el patrón no tape las letras.
-import { esc } from './datos.js?v=c3303c1b';
+import { esc } from './datos.js?v=f598481c';
 
 const VELOCIDADES = { lenta: 70, normal: 45, rapida: 28 }; // segundos por vuelta (para unos 3 mensajes)
 

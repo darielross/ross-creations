@@ -1,7 +1,7 @@
 // Interactividad de la tienda: animaciones, lista de pedido, vista rápida y visor de fotos.
-import { WHATSAPP, INSTAGRAM } from './config.js?v=c3303c1b';
-import { esc, precio, enlace, FOTO_VACIA, logoGuardado, ajustesGuardados } from './datos.js?v=c3303c1b';
-import { estadoTienda, htmlAviso } from './horario.js?v=c3303c1b';
+import { WHATSAPP, INSTAGRAM } from './config.js?v=f598481c';
+import { esc, precio, enlace, FOTO_VACIA, logoGuardado, ajustesGuardados } from './datos.js?v=f598481c';
+import { estadoTienda, htmlAviso } from './horario.js?v=f598481c';
 
 const MOVIMIENTO_REDUCIDO = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -98,13 +98,18 @@ window.addEventListener('pageshow', () => {
 // =============================================================
 export function enviarConEnvoltura(url) {
   const escritorio = matchMedia('(hover: hover) and (pointer: fine)').matches;
-  // En computadora se abre en otra pestaña al instante (el navegador solo lo permite en el mismo toque)
+  // Los celulares solo abren la app de WhatsApp si la persona toca algo en ese momento.
+  // Por eso: en celular la animación termina con un botón «Abrir WhatsApp» (o se toca el regalo).
+  // En computadora se abre en otra pestaña al instante, mientras se ve la animación.
   if (escritorio) window.open(url, '_blank', 'noopener');
-  if (MOVIMIENTO_REDUCIDO) { if (!escritorio) location.href = url; return; }
+  if (MOVIMIENTO_REDUCIDO && escritorio) return;
 
+  const duracion = escritorio ? 1900 : 5000;
   const capa = document.createElement('div');
   capa.className = 'envoltura';
-  capa.setAttribute('role', 'status');
+  capa.setAttribute('role', 'dialog');
+  capa.setAttribute('aria-label', 'Enviando tu pedido');
+  capa.style.setProperty('--duracion-envoltura', `${MOVIMIENTO_REDUCIDO ? 0 : duracion}ms`);
   capa.innerHTML = `
     <div class="envoltura-escena" aria-hidden="true">
       <svg viewBox="0 0 200 200" class="envoltura-caja">
@@ -112,16 +117,12 @@ export function enviarConEnvoltura(url) {
         <rect class="caja-cinta" x="93" y="95" width="14" height="80" fill="#111014"/>
         <g class="caja-tapa"><rect x="38" y="78" width="124" height="24" rx="5" fill="#F9A8CB"/><rect x="93" y="78" width="14" height="24" fill="#111014"/></g>
         <g class="caja-lazo">
-          <!-- colitas -->
           <path d="M97 80 L82 112 L90 110 L95 118 L100 82 Z" fill="#D6247A" stroke="#FFFFFF" stroke-width="1.5" stroke-linejoin="round"/>
           <path d="M103 80 L118 112 L110 110 L105 118 L100 82 Z" fill="#D6247A" stroke="#FFFFFF" stroke-width="1.5" stroke-linejoin="round"/>
-          <!-- lazadas -->
           <path d="M100 78 C 84 44, 46 46, 56 70 C 62 84, 86 84, 100 78 Z" fill="#E33B8C" stroke="#FFFFFF" stroke-width="2.5" stroke-linejoin="round"/>
           <path d="M100 78 C 116 44, 154 46, 144 70 C 138 84, 114 84, 100 78 Z" fill="#E33B8C" stroke="#FFFFFF" stroke-width="2.5" stroke-linejoin="round"/>
-          <!-- brillos -->
           <path d="M66 62 C 70 54, 80 54, 88 62" fill="none" stroke="#FFC3DD" stroke-width="3" stroke-linecap="round"/>
           <path d="M112 62 C 120 54, 130 54, 134 62" fill="none" stroke="#FFC3DD" stroke-width="3" stroke-linecap="round"/>
-          <!-- nudo -->
           <ellipse cx="100" cy="78" rx="10" ry="9" fill="#F78BB8" stroke="#FFFFFF" stroke-width="2.5"/>
         </g>
       </svg>
@@ -131,18 +132,37 @@ export function enviarConEnvoltura(url) {
       }).join('')}</div>
     </div>
     <p class="envoltura-texto">Tu pedido va camino a <strong>ROSS CREATIONS</strong> 💌</p>
-    <p class="envoltura-sub">${escritorio ? 'Te abrimos WhatsApp en otra pestaña' : 'Abriendo WhatsApp…'}</p>
-    ${escritorio ? '' : '<div class="envoltura-barra" aria-hidden="true"><span></span></div>'}`;
-  // En celular dura 5 segundos (con una barrita que se llena); en computadora, menos
-  const duracion = escritorio ? 1900 : 5000;
-  capa.style.setProperty('--duracion-envoltura', `${duracion}ms`);
+    ${escritorio
+      ? '<p class="envoltura-sub">Te abrimos WhatsApp en otra pestaña</p>'
+      : `<p class="envoltura-sub" id="envoltura-sub">Envolviendo tu pedido…</p>
+         <div class="envoltura-barra" aria-hidden="true"><span></span></div>
+         <a class="boton boton-rosa envoltura-abrir" href="${esc(url)}">${ICONO_WA_BOTON} Abrir WhatsApp</a>
+         <button type="button" class="enlace-simple envoltura-cancelar">Volver a la tienda</button>`}`;
   document.body.append(capa);
-  setTimeout(() => {
-    if (!escritorio) location.href = url;
+  document.documentElement.classList.add('sin-scroll');
+
+  const cerrar = () => {
     capa.classList.add('saliendo');
-    setTimeout(() => capa.remove(), 500);
-  }, duracion);
+    document.documentElement.classList.remove('sin-scroll');
+    setTimeout(() => capa.remove(), 450);
+  };
+
+  if (escritorio) { setTimeout(cerrar, duracion); return; }
+
+  const abrir = capa.querySelector('.envoltura-abrir');
+  // Al tocar el botón se abre WhatsApp (es un enlace normal: así el celular abre la app)
+  abrir.addEventListener('click', () => setTimeout(cerrar, 600));
+  // Tocar el regalo también lo abre
+  capa.querySelector('.envoltura-escena').addEventListener('click', () => abrir.click());
+  capa.querySelector('.envoltura-cancelar').addEventListener('click', cerrar);
+  setTimeout(() => {
+    capa.classList.add('lista');
+    capa.querySelector('#envoltura-sub').textContent = '¡Listo! Toca el botón para enviarlo';
+    abrir.focus({ preventScroll: true });
+  }, MOVIMIENTO_REDUCIDO ? 0 : duracion);
 }
+
+const ICONO_WA_BOTON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.7a2.7 2.7 0 0 0 1.8-1.3 2.2 2.2 0 0 0 .1-1.3c0-.1-.2-.2-.4-.3z"/></svg>';
 
 // =============================================================
 // 2. Aviso flotante

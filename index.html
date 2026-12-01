@@ -23,7 +23,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Great+Vibes&family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/estilos.css?v=c3303c1b">
+  <link rel="stylesheet" href="css/estilos.css?v=f598481c">
 </head>
 <body>
   <main>
@@ -69,13 +69,13 @@
   </main>
 
   <script type="module">
-    import { NOMBRE_TIENDA, FRASE_TIENDA, WHATSAPP, CATEGORIAS, INSTAGRAM } from './js/config.js?v=c3303c1b';
-    import { obtenerProductos, obtenerResenas, obtenerLooks, sesionAdmin, esc, enlace, precio, logoGuardado, ajustesGuardados } from './js/datos.js?v=c3303c1b';
-    import { pintarResenas } from './js/resenas.js?v=c3303c1b';
-    import { montarMarco, pintarCuadricula, ICONO_WHATSAPP, ICONO_INSTAGRAM, mensajeError, revelar } from './js/comun.js?v=c3303c1b';
-    import { mostrarEntrada } from './js/entrada.js?v=c3303c1b';
-    import { pintarLookbook } from './js/lookbook.js?v=c3303c1b';
-    import { iniciarPetalos, resolverEfecto } from './js/petalos.js?v=c3303c1b';
+    import { NOMBRE_TIENDA, FRASE_TIENDA, WHATSAPP, CATEGORIAS, INSTAGRAM } from './js/config.js?v=f598481c';
+    import { obtenerProductos, obtenerResenas, obtenerLooks, sesionAdmin, esc, enlace, precio, logoGuardado, ajustesGuardados } from './js/datos.js?v=f598481c';
+    import { pintarResenas } from './js/resenas.js?v=f598481c';
+    import { montarMarco, pintarCuadricula, ICONO_WHATSAPP, ICONO_INSTAGRAM, mensajeError, revelar } from './js/comun.js?v=f598481c';
+    import { mostrarEntrada } from './js/entrada.js?v=f598481c';
+    import { pintarLookbook } from './js/lookbook.js?v=f598481c';
+    import { iniciarPetalos, resolverEfecto } from './js/petalos.js?v=f598481c';
 
     mostrarEntrada({ forzar: new URLSearchParams(location.search).has('entrada') });
     document.querySelector('.marca-logo').src = logoGuardado();

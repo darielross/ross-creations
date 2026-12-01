@@ -1,8 +1,9 @@
 // Partes que se repiten en todas las páginas: encabezado, menú inferior, pie y tarjetas.
-import { NOMBRE_TIENDA, WHATSAPP, CATEGORIAS, INSTAGRAM, INSTAGRAM_USUARIO } from './config.js?v=cb826962';
-import { esc, precio, enlace, FOTO_VACIA, ajustesGuardados, obtenerAjustes, aplicarLogo } from './datos.js?v=cb826962';
-import { pintarFranja } from './franja.js?v=cb826962';
-import { iniciarInteraccion, revelar, registrarProductos, alternarFotos } from './interaccion.js?v=cb826962';
+import { NOMBRE_TIENDA, WHATSAPP, CATEGORIAS, INSTAGRAM, INSTAGRAM_USUARIO } from './config.js?v=2ccdef98';
+import { esc, precio, enlace, FOTO_VACIA, ajustesGuardados, obtenerAjustes, aplicarLogo } from './datos.js?v=2ccdef98';
+import { pintarFranja } from './franja.js?v=2ccdef98';
+import { estadoTienda, htmlAviso, htmlEstadoCorto } from './horario.js?v=2ccdef98';
+import { iniciarInteraccion, revelar, registrarProductos, alternarFotos } from './interaccion.js?v=2ccdef98';
 export { revelar, registrarProductos };
 
 const ICONOS = {
@@ -31,6 +32,7 @@ export function montarMarco(pagina) {
   const guardados = ajustesGuardados();
   document.body.insertAdjacentHTML('afterbegin', `
     <div id="franja"></div>
+    <div id="aviso-horario"></div>
     <header class="encabezado">
       <div class="contenedor">
         <a class="marca" href="${enlace('index.html')}">
@@ -51,6 +53,7 @@ export function montarMarco(pagina) {
           <a href="https://wa.me/${WHATSAPP}" target="_blank" rel="noopener">${ICONO_WHATSAPP}<span>WhatsApp</span></a>
           <a href="${INSTAGRAM}" target="_blank" rel="noopener">${ICONO_INSTAGRAM}<span>${esc(INSTAGRAM_USUARIO)}</span></a>
         </div>
+        <div id="estado-tienda"></div>
         <a class="acceso" href="admin.html">Acceso</a>
       </div>
     </footer>
@@ -61,8 +64,18 @@ export function montarMarco(pagina) {
   // Franja y logo: primero lo último que se vio (instantáneo), luego lo actual de Supabase
   const franja = document.getElementById('franja');
   pintarFranja(franja, guardados.franja);
+  let horario = guardados.horario;
+  const pintarHorario = () => {
+    const estado = estadoTienda(horario);
+    document.getElementById('aviso-horario').innerHTML = htmlAviso(estado);
+    document.getElementById('estado-tienda').innerHTML = htmlEstadoCorto(estado);
+  };
+  pintarHorario();
+  setInterval(pintarHorario, 60000);   // se actualiza solo al abrir o cerrar
   obtenerAjustes().then((a) => {
     if (JSON.stringify(a.franja) !== JSON.stringify(guardados.franja)) pintarFranja(franja, a.franja);
+    horario = a.horario;
+    pintarHorario();
     aplicarLogo(a.logo);
     document.dispatchEvent(new CustomEvent('ajustes', { detail: a }));
   });

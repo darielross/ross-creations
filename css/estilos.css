@@ -561,3 +561,45 @@ dialog.visor::backdrop { background: #141016; }
   0% { opacity: 1; transform: translate(0, 0) scale(0.4); }
   100% { opacity: 0; transform: translate(var(--x), var(--y)) scale(1.1) rotate(90deg); }
 }
+
+/* =============================================================
+   Envoltura de regalo al enviar el pedido
+   ============================================================= */
+.envoltura { position: fixed; inset: 0; z-index: 150; display: grid; place-content: center; justify-items: center; gap: 0.5rem;
+  background: rgba(17, 16, 20, 0.88); color: var(--blanco); text-align: center; padding: 1.5rem; animation: aparecer 0.25s ease both; transition: opacity 0.45s; }
+.envoltura.saliendo { opacity: 0; }
+@keyframes aparecer { from { opacity: 0; } }
+.envoltura-escena { position: relative; width: 220px; height: 220px; }
+.envoltura-caja { width: 100%; height: 100%; overflow: visible; }
+.caja-base { animation: base-sube 0.45s cubic-bezier(.2,1.2,.4,1) both; }
+@keyframes base-sube { from { transform: translateY(80px); opacity: 0; } }
+.caja-tapa { animation: tapa-cae 0.45s cubic-bezier(.3,1.5,.5,1) 0.4s both; }
+@keyframes tapa-cae { from { transform: translateY(-90px) rotate(-12deg); opacity: 0; } }
+.caja-cinta { transform-origin: 100px 95px; animation: cinta 0.3s ease-out 0.75s both; }
+@keyframes cinta { from { transform: scaleY(0); } }
+.caja-lazo { transform-origin: 100px 78px; animation: lazo 0.5s cubic-bezier(.3,1.8,.5,1) 0.95s both; }
+@keyframes lazo { from { transform: scale(0) rotate(-40deg); } }
+.envoltura-chispas { position: absolute; left: 50%; top: 52%; }
+.envoltura-chispas i { position: absolute; width: 12px; height: 12px; margin: -6px; background: #FFF4FA;
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  filter: drop-shadow(0 0 4px #F78BB8); opacity: 0; animation: chispa-caja 0.8s ease-out 1.3s both; }
+@keyframes chispa-caja { 0% { opacity: 0; transform: translate(0,0) scale(.3); } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), var(--y)) scale(1.2) rotate(90deg); } }
+.envoltura-texto { margin: 0; font-family: var(--fuente-titulos); font-size: 1.35rem; animation: aparecer 0.4s ease 0.6s both; }
+.envoltura-texto strong { color: var(--rosa-logo); }
+.envoltura-sub { margin: 0; color: #CDB9C3; font-size: 0.9rem; animation: aparecer 0.4s ease 0.9s both; }
+
+/* =============================================================
+   Horario y avisos
+   ============================================================= */
+.aviso-horario { display: flex; align-items: center; gap: 0.7rem; padding: 0.7rem 1rem; background: #FFF3D6; color: #4A3712; font-size: 0.9rem; }
+.aviso-horario > span { font-size: 1.3rem; }
+.aviso-horario div { display: grid; }
+.aviso-horario small { color: #6B5523; font-weight: 600; }
+.aviso-vacaciones { background: #E3F4EE; color: #12392E; }
+.aviso-vacaciones small { color: #2B5A4C; }
+#aviso-horario .aviso-horario { justify-content: center; text-align: left; }
+.hoja-cuerpo .aviso-horario, .ficha .aviso-horario { border-radius: 14px; margin-bottom: 0.9rem; }
+.estado-tienda { display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.85rem; font-weight: 700; color: #E9DCE2; }
+.estado-tienda i { width: 9px; height: 9px; border-radius: 50%; background: #9C8A93; }
+.estado-abierto i { background: #3DDC84; box-shadow: 0 0 0 3px rgba(61, 220, 132, 0.25); }
+.estado-vacaciones i { background: #F5C24B; }

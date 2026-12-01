@@ -109,3 +109,45 @@ input[type='color'] { padding: 0.25rem; height: 48px; cursor: pointer; }
 .opciones-efecto { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.4rem; margin-bottom: 0.5rem; }
 .opciones-efecto button { min-height: 44px; border-radius: 12px; border: 1px solid var(--borde-suave); background: var(--blanco); font: 700 0.85rem var(--fuente-texto); color: var(--texto); cursor: pointer; }
 .opciones-efecto button[aria-checked='true'] { background: var(--negro); color: var(--blanco); border-color: var(--negro); }
+
+/* ----- Horario ----- */
+.pestanas { grid-template-columns: repeat(4, 1fr); }
+.tarjeta-form h3 { font-size: 1.05rem; margin: 1.25rem 0 0.25rem; }
+.estado-previa { font-weight: 800; color: var(--acento-texto); min-height: 1.2em; }
+.tabla-horario { display: grid; gap: 0.35rem; margin: 0.5rem 0 1rem; }
+.fila-dia { display: grid; grid-template-columns: 1fr auto auto auto; align-items: center; gap: 0.4rem; }
+.fila-dia input[type='time'] { font: inherit; padding: 0.35rem 0.4rem; border: 1px solid var(--borde); border-radius: 10px; background: var(--blanco); color: var(--texto); width: 6.6rem; }
+.fila-dia.cerrado input[type='time'], .fila-dia.cerrado > span { opacity: 0.35; }
+.interruptor.chico { min-height: 40px; font-size: 0.92rem; gap: 0.5rem; }
+.interruptor.chico input { width: 40px; height: 24px; }
+.interruptor.chico input::after { width: 18px; height: 18px; }
+.interruptor.chico input:checked::after { transform: translateX(16px); }
+
+/* ----- Ordenar ----- */
+.barra-ordenar { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 0.75rem; }
+#modo-ordenar[aria-pressed='true'] { background: var(--negro); color: var(--blanco); border-color: var(--negro); }
+.fila-orden { grid-template-columns: 52px 1fr auto; }
+.fila-orden img { width: 52px; height: 52px; }
+.flechas-orden { display: flex; gap: 0.35rem; }
+.flechas-orden button { width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--borde); background: var(--blanco); font-size: 1.2rem; font-weight: 800; cursor: pointer; color: var(--texto); }
+.flechas-orden button:disabled { opacity: 0.3; cursor: default; }
+
+/* ----- Editor de lookbook ----- */
+.editor-look { position: relative; margin: 0.5rem 0 1rem; border-radius: 14px; overflow: hidden; touch-action: none; user-select: none; cursor: crosshair; }
+.editor-look img { width: 100%; display: block; }
+.punto-editor { position: absolute; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; border: 0;
+  background: var(--rosa-logo); color: var(--negro); font: 800 0.95rem var(--fuente-texto); cursor: grab;
+  box-shadow: 0 0 0 3px #fff, 0 4px 12px rgba(0,0,0,0.35); touch-action: none; }
+.punto-editor:active { cursor: grabbing; transform: scale(1.15); }
+.lista-puntos { list-style: none; margin: 0 0 1rem; padding: 0; display: grid; gap: 0.5rem; }
+.lista-puntos li { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0.5rem; }
+.lista-puntos select { font: inherit; min-height: 44px; padding: 0 0.6rem; border: 1px solid var(--borde); border-radius: 12px; background: var(--blanco); color: var(--texto); min-width: 0; }
+.lista-puntos .enlace-simple { margin: 0; }
+.numero-punto { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--rosa-logo); color: var(--negro); font-weight: 800; }
+.pestanas button { font-size: 0.8rem; }
+/* Horario en celular: día arriba, horas debajo */
+.fila-dia { grid-template-columns: 1fr 1fr; gap: 0.25rem 0.5rem; padding: 0.35rem 0; border-bottom: 1px solid var(--borde-suave); }
+.fila-dia .interruptor { grid-column: 1 / -1; }
+.fila-dia > span { display: none; }
+.fila-dia input[type='time'] { width: 100%; min-height: 42px; }
+.fila-dia.cerrado input[type='time'] { display: none; }

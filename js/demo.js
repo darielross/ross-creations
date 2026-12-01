@@ -63,3 +63,8 @@ export const RESENAS_DEMO = [
   { id: 2, nombre: 'Cliente de ejemplo', texto: 'Una reseña sin foto se ve así: solo el comentario, las estrellas y el nombre.', estrellas: 5, foto: '', producto_codigo: 'DE-001', visible: true, creado: '2026-11-27' },
   { id: 3, nombre: 'Otra clienta de ejemplo', texto: 'Las reseñas se deslizan de lado y se pueden ocultar desde el panel sin borrarlas.', estrellas: 4, foto: dibujo('#111014', cadena('#F78BB8')), producto_codigo: 'AC-001', visible: true, creado: '2026-11-25' },
 ];
+
+export const LOOKS_DEMO = [
+  { id: 1, foto: 'img/lookbook/modelo-1.webp', titulo: 'Color que se nota', texto: 'Perlas en vino, coral y crema con un toque dorado.',
+    piezas: [{ codigo: 'AC-004', x: 31, y: 43 }, { codigo: 'AC-005', x: 84, y: 96 }], visible: true, orden: 0 },
+];

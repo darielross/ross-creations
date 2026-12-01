@@ -1,6 +1,7 @@
 // Interactividad de la tienda: animaciones, lista de pedido, vista rápida y visor de fotos.
-import { WHATSAPP, INSTAGRAM } from './config.js?v=cb826962';
-import { esc, precio, enlace, FOTO_VACIA, logoGuardado } from './datos.js?v=cb826962';
+import { WHATSAPP, INSTAGRAM } from './config.js?v=2ccdef98';
+import { esc, precio, enlace, FOTO_VACIA, logoGuardado, ajustesGuardados } from './datos.js?v=2ccdef98';
+import { estadoTienda, htmlAviso } from './horario.js?v=2ccdef98';
 
 const MOVIMIENTO_REDUCIDO = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -91,6 +92,45 @@ function prepararTransicion(e) {
 window.addEventListener('pageshow', () => {
   document.querySelectorAll('[style*="view-transition-name"]').forEach((el) => { el.style.viewTransitionName = ''; });
 });
+
+// =============================================================
+// Envoltura de regalo antes de abrir WhatsApp
+// =============================================================
+export function enviarConEnvoltura(url) {
+  const escritorio = matchMedia('(hover: hover) and (pointer: fine)').matches;
+  // En computadora se abre en otra pestaña al instante (el navegador solo lo permite en el mismo toque)
+  if (escritorio) window.open(url, '_blank', 'noopener');
+  if (MOVIMIENTO_REDUCIDO) { if (!escritorio) location.href = url; return; }
+
+  const capa = document.createElement('div');
+  capa.className = 'envoltura';
+  capa.setAttribute('role', 'status');
+  capa.innerHTML = `
+    <div class="envoltura-escena" aria-hidden="true">
+      <svg viewBox="0 0 200 200" class="envoltura-caja">
+        <g class="caja-base"><rect x="45" y="95" width="110" height="80" rx="6" fill="#F78BB8"/><rect x="45" y="95" width="110" height="14" fill="#F06FA6"/></g>
+        <rect class="caja-cinta" x="93" y="95" width="14" height="80" fill="#111014"/>
+        <g class="caja-tapa"><rect x="38" y="78" width="124" height="24" rx="5" fill="#F9A8CB"/><rect x="93" y="78" width="14" height="24" fill="#111014"/></g>
+        <g class="caja-lazo">
+          <path d="M100 78 C 78 50, 58 70, 100 78 Z" fill="#111014"/>
+          <path d="M100 78 C 122 50, 142 70, 100 78 Z" fill="#111014"/>
+          <circle cx="100" cy="77" r="6" fill="#F78BB8"/>
+        </g>
+      </svg>
+      <div class="envoltura-chispas">${Array.from({ length: 12 }, (_, i) => {
+        const a = (i / 12) * Math.PI * 2;
+        return `<i style="--x:${(Math.cos(a) * 110).toFixed(0)}px;--y:${(Math.sin(a) * 90).toFixed(0)}px"></i>`;
+      }).join('')}</div>
+    </div>
+    <p class="envoltura-texto">Tu pedido va camino a <strong>ROSS CREATIONS</strong> 💌</p>
+    <p class="envoltura-sub">${escritorio ? 'Te abrimos WhatsApp en otra pestaña' : 'Abriendo WhatsApp…'}</p>`;
+  document.body.append(capa);
+  setTimeout(() => {
+    if (!escritorio) location.href = url;
+    capa.classList.add('saliendo');
+    setTimeout(() => capa.remove(), 500);
+  }, 1900);
+}
 
 // =============================================================
 // 2. Aviso flotante
@@ -234,6 +274,7 @@ function pintarPedido() {
         </li>`).join('')}
     </ul>
     <div class="total-pedido"><span>Total</span><strong>${precio(totalPedido(lista))}</strong></div>
+    ${htmlAviso(estadoTienda(ajustesGuardados().horario))}
     <a class="boton boton-ancho" id="enviar-pedido" target="_blank" rel="noopener">Enviar pedido por WhatsApp</a>
     <button type="button" class="enlace-simple" id="vaciar-pedido">Vaciar pedido</button>`;
 
@@ -243,7 +284,13 @@ function pintarPedido() {
     if (x.nota) texto += `\n   Personalización: ${x.nota}`;
   });
   texto += `\n\nTotal: ${precio(totalPedido(lista))}`;
-  cuerpo.querySelector('#enviar-pedido').href = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(texto)}`;
+  const enviar = cuerpo.querySelector('#enviar-pedido');
+  enviar.href = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(texto)}`;
+  enviar.addEventListener('click', (e) => {
+    e.preventDefault();
+    cerrarHoja(hojaPedido);
+    enviarConEnvoltura(enviar.href);
+  });
 }
 
 function montarPedido() {

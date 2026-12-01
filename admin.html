@@ -11,8 +11,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Great+Vibes&family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/estilos.css?v=cb826962">
-  <link rel="stylesheet" href="css/admin.css?v=cb826962">
+  <link rel="stylesheet" href="css/estilos.css?v=2ccdef98">
+  <link rel="stylesheet" href="css/admin.css?v=2ccdef98">
 </head>
 <body class="admin">
   <header class="admin-encabezado">
@@ -76,7 +76,8 @@
     <nav class="pestanas oculto" id="pestanas" aria-label="Secciones del panel">
       <button type="button" data-vista="vista-panel" aria-current="true">Productos</button>
       <button type="button" data-vista="vista-resenas" aria-current="false">Reseñas</button>
-      <button type="button" data-vista="vista-tienda" aria-current="false">Logo y franja</button>
+      <button type="button" data-vista="vista-looks" aria-current="false">Lookbook</button>
+      <button type="button" data-vista="vista-tienda" aria-current="false">Tienda</button>
     </nav>
 
     <!-- Reseñas: lista -->
@@ -140,6 +141,50 @@
       </form>
     </section>
 
+    <!-- Lookbook: lista -->
+    <section id="vista-looks" class="oculto">
+      <div class="panel-titulo">
+        <h1>Lookbook <span id="conteo-looks" class="conteo"></span></h1>
+        <button class="boton" type="button" id="nuevo-look">+ Nuevo</button>
+      </div>
+      <p class="ayuda">Fotos con modelo para «Así se lucen». Sale en la portada y en Accesorios.</p>
+      <ul class="lista-admin" id="lista-looks"></ul>
+    </section>
+
+    <!-- Lookbook: formulario -->
+    <section id="vista-look-form" class="oculto">
+      <div class="panel-titulo">
+        <button type="button" class="volver" id="volver-look" aria-label="Volver al lookbook">←</button>
+        <h1 id="look-titulo-form">Nuevo look</h1>
+      </div>
+      <form id="form-look" class="tarjeta-form" novalidate>
+        <div class="campo">
+          <label>Foto con modelo</label>
+          <label class="boton boton-claro">
+            <span id="look-foto-texto">Elegir foto</span>
+            <input type="file" id="look-foto" accept="image/*" hidden>
+          </label>
+        </div>
+        <p class="ayuda" id="look-instrucciones">Primero elige una foto.</p>
+        <div class="editor-look oculto" id="editor-look">
+          <img id="look-imagen" alt="Foto del look" draggable="false">
+        </div>
+        <ol class="lista-puntos" id="lista-puntos"></ol>
+        <div class="campo">
+          <label for="look-titulo">Título (opcional)</label>
+          <input id="look-titulo" maxlength="60" placeholder="Ej.: Color que se nota">
+        </div>
+        <div class="campo">
+          <label for="look-texto">Frase (opcional)</label>
+          <input id="look-texto" maxlength="140" placeholder="Ej.: Perlas en vino, coral y crema con un toque dorado.">
+        </div>
+        <label class="interruptor"><input type="checkbox" id="look-visible" checked><span>Mostrar en la tienda</span></label>
+        <p class="error" id="look-error" role="alert"></p>
+        <button class="boton boton-ancho" type="submit" id="guardar-look">Guardar look</button>
+        <button class="boton boton-peligro boton-ancho oculto" type="button" id="borrar-look">Borrar look</button>
+      </form>
+    </section>
+
     <!-- Ajustes de la tienda: logo y franja -->
     <section id="vista-tienda" class="oculto">
       <div class="tarjeta-form">
@@ -171,6 +216,34 @@
         </div>
         <p class="ayuda">Automático: nieve en Navidad (1 dic – 6 ene), corazones para San Valentín (1–14 feb), flores para el Día de las Madres (mayo) y pétalos el resto del año.</p>
       </div>
+
+      <form class="tarjeta-form" id="form-horario" novalidate>
+        <h2>Horario y avisos</h2>
+        <p class="ayuda">La tienda dice sola si está abierta y, cuando está cerrada, avisa al cliente antes de enviar el pedido.</p>
+        <p class="estado-previa" id="horario-previa" role="status"></p>
+        <label class="interruptor"><input type="checkbox" id="horario-activo"><span>Usar horario</span></label>
+        <div class="tabla-horario" id="tabla-horario"></div>
+        <div class="campo">
+          <label for="horario-mensaje">Mensaje cuando está cerrado</label>
+          <textarea id="horario-mensaje" rows="2" maxlength="200"></textarea>
+        </div>
+
+        <h3>Modo vacaciones</h3>
+        <label class="interruptor"><input type="checkbox" id="vacaciones-activa"><span>Estamos de vacaciones</span></label>
+        <div class="dos-columnas">
+          <div class="campo">
+            <label for="vacaciones-hasta">Hasta (incluido)</label>
+            <input id="vacaciones-hasta" type="date">
+          </div>
+          <div class="campo">
+            <label for="vacaciones-mensaje">Mensaje</label>
+            <input id="vacaciones-mensaje" maxlength="140">
+          </div>
+        </div>
+        <span class="ayuda">Después de esa fecha el aviso se quita solo.</span>
+        <p class="error" id="horario-error" role="alert"></p>
+        <button class="boton boton-ancho" type="submit" id="horario-guardar">Guardar horario</button>
+      </form>
 
       <form class="tarjeta-form" id="form-franja" novalidate>
         <h2>Franja de anuncios</h2>
@@ -240,6 +313,10 @@
           </select>
         </div>
       </div>
+      <div class="barra-ordenar">
+        <button type="button" class="boton boton-claro boton-chico" id="modo-ordenar" aria-pressed="false">↕ Ordenar productos</button>
+        <span class="ayuda oculto" id="ayuda-ordenar">Usa las flechas: el orden de aquí es el orden en la tienda. Se guarda solo.</span>
+      </div>
       <ul class="lista-admin" id="lista"></ul>
     </section>
 
@@ -300,6 +377,7 @@
 
         <p class="error" id="form-error" role="alert"></p>
         <button class="boton boton-ancho" type="submit" id="guardar">Guardar</button>
+        <button class="boton boton-claro boton-ancho oculto" type="button" id="duplicar" style="margin-top:.75rem">⧉ Duplicar producto</button>
         <button class="boton boton-peligro boton-ancho oculto" type="button" id="borrar">Borrar producto</button>
       </form>
     </section>
@@ -307,6 +385,6 @@
 
   <div class="aviso" id="aviso" role="status" aria-live="polite"></div>
 
-  <script type="module" src="js/admin.js?v=cb826962"></script>
+  <script type="module" src="js/admin.js?v=2ccdef98"></script>
 </body>
 </html>

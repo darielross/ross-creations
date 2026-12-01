@@ -1,6 +1,6 @@
 // Acceso a los datos: productos, categorías y sesión.
 // Con ?demo en la dirección usa productos de ejemplo (sirve para probar sin Supabase).
-import { SUPABASE_URL, SUPABASE_KEY, CATEGORIAS, LOGO_ORIGINAL } from './config.js?v=cb826962';
+import { SUPABASE_URL, SUPABASE_KEY, CATEGORIAS, LOGO_ORIGINAL } from './config.js?v=2ccdef98';
 
 export const MODO_DEMO = new URLSearchParams(location.search).has('demo');
 
@@ -15,7 +15,7 @@ export function cliente() {
 }
 
 async function demo() {
-  return import('./demo.js?v=cb826962');
+  return import('./demo.js?v=2ccdef98');
 }
 
 // ---------- Lectura pública ----------
@@ -34,6 +34,7 @@ export async function obtenerProductos() {
   const { data, error } = await sb
     .from('productos')
     .select('*')
+    .order('orden', { ascending: true })
     .order('creado', { ascending: false });
   if (error) throw error;
   return data;
@@ -56,6 +57,14 @@ export const FRANJA_PREDETERMINADA = {
   fondo: '#111014', texto: '#F78BB8', emojis: '🌸✨', velocidad: 'normal',
 };
 
+export const HORARIO_PREDETERMINADO = {
+  activo: false,
+  dias: Object.fromEntries(['lun', 'mar', 'mie', 'jue', 'vie', 'sab', 'dom']
+    .map((d) => [d, { abierto: d !== 'dom', desde: '09:00', hasta: '19:00' }])),
+  mensajeCerrado: 'Ahora estamos cerrados. Puedes enviar tu pedido y te respondemos al abrir.',
+  vacaciones: { activa: false, hasta: '', mensaje: 'Estamos de vacaciones. Volvemos pronto.' },
+};
+
 function leerJSON(texto, respaldo) {
   try { return { ...respaldo, ...JSON.parse(texto) }; } catch { return respaldo; }
 }
@@ -66,6 +75,7 @@ function armarAjustes(filas) {
     logo: mapa.logo || LOGO_ORIGINAL,
     franja: mapa.franja ? leerJSON(mapa.franja, FRANJA_PREDETERMINADA) : FRANJA_PREDETERMINADA,
     efecto: mapa.efecto || 'auto',
+    horario: mapa.horario ? leerJSON(mapa.horario, HORARIO_PREDETERMINADO) : HORARIO_PREDETERMINADO,
   };
 }
 
@@ -73,9 +83,9 @@ function armarAjustes(filas) {
 export function ajustesGuardados() {
   try {
     const t = localStorage.getItem(CLAVE_AJUSTES);
-    if (t) return { logo: LOGO_ORIGINAL, franja: FRANJA_PREDETERMINADA, efecto: 'auto', ...JSON.parse(t) };
+    if (t) return { logo: LOGO_ORIGINAL, franja: FRANJA_PREDETERMINADA, efecto: 'auto', horario: HORARIO_PREDETERMINADO, ...JSON.parse(t) };
   } catch { /* sin almacenamiento */ }
-  return { logo: LOGO_ORIGINAL, franja: FRANJA_PREDETERMINADA, efecto: 'auto' };
+  return { logo: LOGO_ORIGINAL, franja: FRANJA_PREDETERMINADA, efecto: 'auto', horario: HORARIO_PREDETERMINADO };
 }
 
 export function logoGuardado() { return ajustesGuardados().logo; }
@@ -105,6 +115,16 @@ export async function guardarAjuste(clave, valor) {
 export function aplicarLogo(url) {
   document.querySelectorAll('img[data-logo]').forEach((img) => { if (img.getAttribute('src') !== url) img.src = url; });
   document.querySelectorAll('link[rel="icon"]').forEach((l) => { l.href = url; });
+}
+
+// ---------- Lookbook ----------
+
+export async function obtenerLooks() {
+  if (MODO_DEMO) return (await demo()).LOOKS_DEMO;
+  const sb = await cliente();
+  const { data, error } = await sb.from('looks').select('*').order('orden').order('creado', { ascending: false });
+  if (error) throw error;
+  return data;
 }
 
 // ---------- Reseñas ----------

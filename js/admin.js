@@ -1,10 +1,11 @@
 // Panel de administración: inicio de sesión y edición de productos.
 // Con ?demo funciona con datos de ejemplo en memoria (nada se guarda).
-import { CATEGORIAS, LOGO_ORIGINAL } from './config.js?v=cb826962';
-import { MODO_DEMO, cliente, esc, precio, FOTO_VACIA, enlace, obtenerAjustes, guardarAjuste, FRANJA_PREDETERMINADA, obtenerResenas } from './datos.js?v=cb826962';
-import { htmlFranja, separarEmojis } from './franja.js?v=cb826962';
-import { estrellasHTML } from './resenas.js?v=cb826962';
-import { iniciarPetalos, resolverEfecto, efectoDeHoy, EFECTOS } from './petalos.js?v=cb826962';
+import { CATEGORIAS, LOGO_ORIGINAL } from './config.js?v=2ccdef98';
+import { MODO_DEMO, cliente, esc, precio, FOTO_VACIA, enlace, obtenerAjustes, guardarAjuste, FRANJA_PREDETERMINADA, obtenerResenas, HORARIO_PREDETERMINADO, obtenerLooks } from './datos.js?v=2ccdef98';
+import { htmlFranja, separarEmojis } from './franja.js?v=2ccdef98';
+import { estrellasHTML } from './resenas.js?v=2ccdef98';
+import { iniciarPetalos, resolverEfecto, efectoDeHoy, EFECTOS } from './petalos.js?v=2ccdef98';
+import { estadoTienda, NOMBRES_DIAS } from './horario.js?v=2ccdef98';
 
 // Hay que leer la dirección ANTES de crear el cliente de Supabase, porque él la limpia.
 const HASH_INICIAL = location.hash;
@@ -12,10 +13,10 @@ const VIENE_A_ELEGIR_CLAVE = /type=(invite|recovery)/.test(HASH_INICIAL);
 const EDITAR_INICIAL = decodeURIComponent((HASH_INICIAL.match(/editar=([^&]+)/) || [])[1] || '');
 
 const $ = (id) => document.getElementById(id);
-const vistas = ['vista-cargando', 'vista-login', 'vista-clave', 'vista-sin-permiso', 'vista-panel', 'vista-form', 'vista-tienda', 'vista-resenas', 'vista-resena-form'];
+const vistas = ['vista-cargando', 'vista-login', 'vista-clave', 'vista-sin-permiso', 'vista-panel', 'vista-form', 'vista-tienda', 'vista-resenas', 'vista-resena-form', 'vista-looks', 'vista-look-form'];
 function mostrar(vista) {
   vistas.forEach((v) => $(v).classList.toggle('oculto', v !== vista));
-  const conPestanas = ['vista-panel', 'vista-tienda', 'vista-resenas'].includes(vista);
+  const conPestanas = ['vista-panel', 'vista-tienda', 'vista-resenas', 'vista-looks'].includes(vista);
   $('pestanas').classList.toggle('oculto', !conPestanas);
   $('pestanas').querySelectorAll('button').forEach((b) => b.setAttribute('aria-current', String(b.dataset.vista === vista)));
   window.scrollTo(0, 0);
@@ -38,7 +39,7 @@ const BUCKET = 'fotos';
 const apiReal = {
   async listar() {
     const sb = await cliente();
-    const { data, error } = await sb.from('productos').select('*').order('creado', { ascending: false });
+    const { data, error } = await sb.from('productos').select('*').order('orden').order('creado', { ascending: false });
     if (error) throw error;
     return data;
   },
@@ -56,6 +57,12 @@ const apiReal = {
     const { data, error } = await consulta.select().single();
     if (error) throw error;
     return data;
+  },
+  async guardarOrden(cambios) {
+    const sb = await cliente();
+    const resultados = await Promise.all(cambios.map(({ id, orden }) => sb.from('productos').update({ orden }).eq('id', id)));
+    const fallo = resultados.find((r) => r.error);
+    if (fallo) throw fallo.error;
   },
   async cambiar(id, campos) {
     const sb = await cliente();
@@ -84,6 +91,19 @@ const apiReal = {
   ajustes: () => obtenerAjustes(),
   guardarAjuste: (clave, valor) => guardarAjuste(clave, valor),
   resenas: () => obtenerResenas(),
+  looks: () => obtenerLooks(),
+  async guardarLook(datos, id) {
+    const sb = await cliente();
+    const consulta = id ? sb.from('looks').update(datos).eq('id', id) : sb.from('looks').insert(datos);
+    const { data, error } = await consulta.select().single();
+    if (error) throw error;
+    return data;
+  },
+  async borrarLook(id) {
+    const sb = await cliente();
+    const { error } = await sb.from('looks').delete().eq('id', id);
+    if (error) throw error;
+  },
   async guardarResena(datos, id) {
     const sb = await cliente();
     const consulta = id ? sb.from('resenas').update(datos).eq('id', id) : sb.from('resenas').insert(datos);
@@ -106,7 +126,8 @@ const apiReal = {
 };
 
 async function crearApiDemo() {
-  const { PRODUCTOS_DEMO, CATEGORIAS_DEMO, RESENAS_DEMO } = await import('./demo.js?v=cb826962');
+  const { PRODUCTOS_DEMO, CATEGORIAS_DEMO, RESENAS_DEMO, LOOKS_DEMO } = await import('./demo.js?v=2ccdef98');
+  const looksDemo = LOOKS_DEMO.map((l) => ({ ...l }));
   const resenasDemo = RESENAS_DEMO.map((r) => ({ ...r }));
   let siguiente = 1;
   const productos = PRODUCTOS_DEMO.map((p) => ({ ...p, id: siguiente++ }));
@@ -121,6 +142,7 @@ async function crearApiDemo() {
       return nuevo;
     },
     async cambiar(id, campos) { Object.assign(productos.find((p) => p.id === id), campos); },
+    async guardarOrden(cambios) { cambios.forEach(({ id, orden }) => { productos.find((p) => p.id === id).orden = orden; }); },
     async borrar(id) { productos.splice(productos.findIndex((p) => p.id === id), 1); },
     async subirFoto(blob) {
       return new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(blob); });
@@ -130,6 +152,12 @@ async function crearApiDemo() {
     ajustes: () => obtenerAjustes(),
     async guardarAjuste() {},
     resenas: async () => resenasDemo.map((r) => ({ ...r })),
+    looks: async () => looksDemo.map((l) => ({ ...l, piezas: l.piezas.map((p) => ({ ...p })) })),
+    async guardarLook(datos, id) {
+      if (id) { Object.assign(looksDemo.find((l) => l.id === id), datos); return { ...datos, id }; }
+      const nuevo = { ...datos, id: Date.now() }; looksDemo.unshift(nuevo); return { ...nuevo };
+    },
+    async borrarLook(id) { looksDemo.splice(looksDemo.findIndex((l) => l.id === id), 1); },
     async guardarResena(datos, id) {
       if (id) { Object.assign(resenasDemo.find((r) => r.id === id), datos); return { ...datos, id }; }
       const nueva = { ...datos, id: Date.now(), creado: new Date().toISOString() };
@@ -247,6 +275,7 @@ async function entrarAlPanel() {
   mostrar('vista-panel');
   api.ajustes().then(cargarAjustesTienda).catch(console.error);
   cargarResenas();
+  cargarLooks();
   if (EDITAR_INICIAL) {
     const p = productos.find((x) => x.codigo === EDITAR_INICIAL);
     if (p) abrirFormulario(p);
@@ -280,6 +309,7 @@ function pintarLista() {
   });
 
   $('conteo').textContent = `(${productos.length})`;
+  if (ordenando) return pintarListaOrden();
   $('lista').innerHTML = vista.length ? vista.map((p) => {
     const sub = subPorId(p.subcategoria_id);
     return `
@@ -301,10 +331,53 @@ function pintarLista() {
   }).join('') : `<li class="vacio">${productos.length ? 'Ningún producto coincide con el filtro.' : 'Todavía no hay productos. Toca «+ Nuevo» para agregar el primero.'}</li>`;
 }
 
+// ----- Ordenar productos -----
+let ordenando = false;
+function pintarListaOrden() {
+  $('lista').innerHTML = productos.map((p, i) => `
+    <li class="fila-producto fila-orden ${p.disponible ? '' : 'apagado'}" data-id="${p.id}">
+      <img src="${esc(p.fotos?.[0] || FOTO_VACIA)}" alt="" loading="lazy">
+      <div class="datos"><strong>${i + 1}. ${esc(p.nombre)}</strong><small>${esc(p.codigo)}</small></div>
+      <div class="flechas-orden">
+        <button type="button" data-mover="-1" aria-label="Subir ${esc(p.nombre)}" ${i === 0 ? 'disabled' : ''}>↑</button>
+        <button type="button" data-mover="1" aria-label="Bajar ${esc(p.nombre)}" ${i === productos.length - 1 ? 'disabled' : ''}>↓</button>
+      </div>
+    </li>`).join('');
+}
+
+$('modo-ordenar').addEventListener('click', () => {
+  ordenando = !ordenando;
+  $('modo-ordenar').setAttribute('aria-pressed', String(ordenando));
+  $('modo-ordenar').textContent = ordenando ? '✓ Listo' : '↕ Ordenar productos';
+  $('ayuda-ordenar').classList.toggle('oculto', !ordenando);
+  document.querySelector('.panel-filtros').classList.toggle('oculto', ordenando);
+  pintarLista();
+});
+
+let guardandoOrden = Promise.resolve();
+$('lista').addEventListener('click', (e) => {
+  const flecha = e.target.closest('[data-mover]');
+  if (!flecha || !ordenando) return;
+  const i = productos.findIndex((p) => String(p.id) === flecha.closest('[data-id]').dataset.id);
+  const j = i + Number(flecha.dataset.mover);
+  if (j < 0 || j >= productos.length) return;
+  [productos[i], productos[j]] = [productos[j], productos[i]];
+  // Renumerar de 10 en 10 y guardar solo los que cambiaron
+  const cambios = [];
+  productos.forEach((p, k) => { const orden = (k + 1) * 10; if (p.orden !== orden) { p.orden = orden; cambios.push({ id: p.id, orden }); } });
+  pintarLista();
+  $('lista').querySelector(`[data-id="${productos[j].id}"] [data-mover="${flecha.dataset.mover}"]`)?.focus();
+  guardandoOrden = guardandoOrden.then(() => api.guardarOrden(cambios)).catch((fallo) => {
+    console.error(fallo);
+    aviso('No se pudo guardar el orden. Recarga la página.');
+  });
+}, true);
+
 ['buscar', 'filtro-categoria', 'filtro-estado'].forEach((id) =>
   $(id).addEventListener(id === 'buscar' ? 'input' : 'change', pintarLista));
 
 $('lista').addEventListener('click', async (e) => {
+  if (ordenando) return;
   const fila = e.target.closest('.fila-producto');
   if (!fila) return;
   const p = productos.find((x) => x.id === Number(fila.dataset.id));
@@ -350,12 +423,32 @@ function abrirFormulario(p = null) {
   $('f-destacado').checked = !!p?.destacado;
   $('f-personalizable').checked = !!p?.personalizable;
   $('borrar').classList.toggle('oculto', !p);
+  $('duplicar').classList.toggle('oculto', !p);
   $('form-error').textContent = '';
   pintarFotos();
   mostrar('vista-form');
 }
 
 $('nuevo').addEventListener('click', () => abrirFormulario());
+
+function siguienteCodigo(prefijo) {
+  const usados = productos.map((p) => p.codigo).filter((c) => c.startsWith(prefijo + '-'))
+    .map((c) => parseInt(c.split('-')[1], 10)).filter(Number.isFinite);
+  return `${prefijo}-${String((usados.length ? Math.max(...usados) : 0) + 1).padStart(3, '0')}`;
+}
+
+$('duplicar').addEventListener('click', () => {
+  if (!editando) return;
+  const original = editando;
+  const sub = subPorId(original.subcategoria_id);
+  const cat = CATEGORIAS.find((c) => c.nombre === sub?.categoria);
+  abrirFormulario({ ...original, id: undefined, nombre: `${original.nombre} (copia)`, codigo: cat ? siguienteCodigo(cat.prefijo) : '' });
+  editando = null;                       // se guardará como producto nuevo
+  $('form-titulo').textContent = 'Copia de producto';
+  $('borrar').classList.add('oculto');
+  $('duplicar').classList.add('oculto');
+  aviso('Copia lista: cambia lo que quieras y toca «Guardar».');
+});
 $('volver').addEventListener('click', () => { liberarVistasPrevias(); mostrar('vista-panel'); });
 
 // Código automático según la categoría: FL-001, FL-002…
@@ -428,6 +521,15 @@ $('input-fotos').addEventListener('change', async (e) => {
   pintarFotos();
 });
 
+// Fotos que siguen en uso en otro lado (una copia de producto comparte las fotos del original)
+function fotosEnUso(exceptoProductoId) {
+  const enUso = new Set();
+  productos.forEach((p) => { if (p.id !== exceptoProductoId) (p.fotos || []).forEach((u) => enUso.add(u)); });
+  (typeof resenas !== 'undefined' ? resenas : []).forEach((r) => r.foto && enUso.add(r.foto));
+  (typeof looks !== 'undefined' ? looks : []).forEach((l) => l.foto && enUso.add(l.foto));
+  return enUso;
+}
+
 function liberarVistasPrevias() {
   fotos.filter((f) => f.blob).forEach((f) => URL.revokeObjectURL(f.url));
 }
@@ -470,7 +572,11 @@ $('form-producto').addEventListener('submit', async (e) => {
     const guardado = await api.guardar(datos, editando?.id);
 
     // 3. Borrar del almacenamiento las fotos que se quitaron
-    if (fotosQuitadas.length) await api.borrarFotos(fotosQuitadas).catch(console.error);
+    if (fotosQuitadas.length) {
+      const enUso = fotosEnUso(editando?.id);
+      const sobrantes = fotosQuitadas.filter((u) => !enUso.has(u) && !enlaces.includes(u));
+      if (sobrantes.length) await api.borrarFotos(sobrantes).catch(console.error);
+    }
 
     liberarVistasPrevias();
     if (editando) Object.assign(editando, guardado);
@@ -493,7 +599,8 @@ $('borrar').addEventListener('click', async () => {
   if (!confirm(`¿Borrar «${editando.nombre}»? Esto no se puede deshacer.\n\nSi solo está agotado, mejor apaga «Disponible».`)) return;
   try {
     await api.borrar(editando.id);
-    await api.borrarFotos(editando.fotos || []).catch(console.error);
+    const enUso = fotosEnUso(editando.id);
+    await api.borrarFotos((editando.fotos || []).filter((u) => !enUso.has(u))).catch(console.error);
     productos = productos.filter((p) => p.id !== editando.id);
     pintarLista();
     mostrar('vista-panel');
@@ -526,7 +633,83 @@ function cargarAjustesTienda(ajustes) {
   franjaGuardada = ajustes.franja;
   llenarFranja(ajustes.franja);
   mostrarEfecto(ajustes.efecto || 'auto');
+  llenarHorario(ajustes.horario || HORARIO_PREDETERMINADO);
 }
+
+// ----- Horario -----
+const ORDEN_DIAS = ['lun', 'mar', 'mie', 'jue', 'vie', 'sab', 'dom'];
+$('tabla-horario').innerHTML = ORDEN_DIAS.map((d) => `
+  <div class="fila-dia" data-dia="${d}">
+    <label class="interruptor chico"><input type="checkbox" data-campo="abierto"><span>${NOMBRES_DIAS[d]}</span></label>
+    <input type="time" data-campo="desde" aria-label="${NOMBRES_DIAS[d]}: abre">
+    <span aria-hidden="true">a</span>
+    <input type="time" data-campo="hasta" aria-label="${NOMBRES_DIAS[d]}: cierra">
+  </div>`).join('');
+
+function llenarHorario(h) {
+  $('horario-activo').checked = !!h.activo;
+  ORDEN_DIAS.forEach((d) => {
+    const fila = $('tabla-horario').querySelector(`[data-dia="${d}"]`);
+    const dia = h.dias?.[d] || { abierto: false, desde: '09:00', hasta: '18:00' };
+    fila.querySelector('[data-campo="abierto"]').checked = !!dia.abierto;
+    fila.querySelector('[data-campo="desde"]').value = dia.desde;
+    fila.querySelector('[data-campo="hasta"]').value = dia.hasta;
+  });
+  $('horario-mensaje').value = h.mensajeCerrado || '';
+  $('vacaciones-activa').checked = !!h.vacaciones?.activa;
+  $('vacaciones-hasta').value = h.vacaciones?.hasta || '';
+  $('vacaciones-mensaje').value = h.vacaciones?.mensaje || '';
+  previaHorario();
+}
+
+function horarioDelFormulario() {
+  const dias = {};
+  ORDEN_DIAS.forEach((d) => {
+    const fila = $('tabla-horario').querySelector(`[data-dia="${d}"]`);
+    dias[d] = {
+      abierto: fila.querySelector('[data-campo="abierto"]').checked,
+      desde: fila.querySelector('[data-campo="desde"]').value || '09:00',
+      hasta: fila.querySelector('[data-campo="hasta"]').value || '18:00',
+    };
+  });
+  return {
+    activo: $('horario-activo').checked,
+    dias,
+    mensajeCerrado: $('horario-mensaje').value.trim(),
+    vacaciones: { activa: $('vacaciones-activa').checked, hasta: $('vacaciones-hasta').value, mensaje: $('vacaciones-mensaje').value.trim() },
+  };
+}
+
+function previaHorario() {
+  const h = horarioDelFormulario();
+  $('tabla-horario').querySelectorAll('.fila-dia').forEach((f) =>
+    f.classList.toggle('cerrado', !f.querySelector('[data-campo="abierto"]').checked));
+  const estado = estadoTienda(h);
+  $('horario-previa').textContent = estado ? `Así se ve ahora: ${estado.texto}` : 'El horario está apagado: la tienda no muestra avisos.';
+}
+$('form-horario').addEventListener('input', previaHorario);
+$('form-horario').addEventListener('change', previaHorario);
+
+$('form-horario').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const h = horarioDelFormulario();
+  const error = $('horario-error');
+  const malo = ORDEN_DIAS.find((d) => h.dias[d].abierto && h.dias[d].desde >= h.dias[d].hasta);
+  if (malo) { error.textContent = `${NOMBRES_DIAS[malo]}: la hora de cierre debe ser después de la de apertura.`; return; }
+  if (h.vacaciones.activa && !h.vacaciones.mensaje) { error.textContent = 'Escribe un mensaje para las vacaciones.'; return; }
+  error.textContent = '';
+  const boton = $('horario-guardar');
+  boton.disabled = true; boton.textContent = 'Guardando…';
+  try {
+    await api.guardarAjuste('horario', h);
+    aviso(MODO_DEMO ? 'Modo prueba: el horario no se guardó.' : 'Horario guardado.');
+  } catch (fallo) {
+    console.error(fallo);
+    error.textContent = 'No se pudo guardar. Revisa tu conexión e inténtalo de nuevo.';
+  } finally {
+    boton.disabled = false; boton.textContent = 'Guardar horario';
+  }
+});
 
 // ----- Efecto de la portada -----
 let efectoPrevio = null;
@@ -844,6 +1027,205 @@ $('borrar-resena').addEventListener('click', async () => {
     mostrar('vista-resenas');
     aviso('Reseña borrada.');
   } catch (fallo) { console.error(fallo); aviso('No se pudo borrar la reseña.'); }
+});
+
+// =============================================================
+// Lookbook
+// =============================================================
+let looks = [];
+let lookEditando = null;
+let lookFoto = { url: '', blob: null };
+let lookFotoAnterior = '';
+let puntos = [];   // [{ codigo, x, y }]
+
+async function cargarLooks() {
+  try { looks = await api.looks(); } catch (e) { console.error(e); looks = []; }
+  pintarLooksAdmin();
+}
+
+function pintarLooksAdmin() {
+  $('conteo-looks').textContent = `(${looks.length})`;
+  $('lista-looks').innerHTML = looks.length ? looks.map((l) => `
+    <li class="fila-producto ${l.visible ? '' : 'apagado'}" data-id="${l.id}">
+      <img src="${esc(l.foto)}" alt="" loading="lazy">
+      <div class="datos">
+        <strong>${esc(l.titulo || 'Look sin título')}</strong>
+        <small>${(l.piezas || []).length} ${(l.piezas || []).length === 1 ? 'pieza marcada' : 'piezas marcadas'}</small>
+      </div>
+      <div class="controles">
+        <button type="button" class="mini" data-look-visible aria-pressed="${l.visible}">${l.visible ? 'Visible' : 'Oculto'}</button>
+        <button type="button" class="boton boton-claro boton-chico" data-look-editar>Editar</button>
+      </div>
+    </li>`).join('') : '<li class="vacio">Todavía no hay looks. Toca «+ Nuevo» y sube una foto con modelo.</li>';
+}
+
+$('lista-looks').addEventListener('click', async (e) => {
+  const fila = e.target.closest('[data-id]');
+  if (!fila) return;
+  const l = looks.find((x) => String(x.id) === fila.dataset.id);
+  if (e.target.closest('[data-look-editar]')) return abrirLook(l);
+  if (e.target.closest('[data-look-visible]')) {
+    try {
+      await api.guardarLook({ visible: !l.visible }, l.id);
+      l.visible = !l.visible;
+      pintarLooksAdmin();
+      aviso(l.visible ? 'El look se ve en la tienda.' : 'Look oculto.');
+    } catch (fallo) { console.error(fallo); aviso('No se pudo guardar el cambio.'); }
+  }
+});
+
+function abrirLook(l = null) {
+  lookEditando = l;
+  if (lookFoto.blob) URL.revokeObjectURL(lookFoto.url);
+  lookFoto = { url: l?.foto || '', blob: null };
+  lookFotoAnterior = '';
+  puntos = (l?.piezas || []).map((p) => ({ ...p }));
+  $('look-titulo-form').textContent = l ? 'Editar look' : 'Nuevo look';
+  $('look-titulo').value = l?.titulo || '';
+  $('look-texto').value = l?.texto || '';
+  $('look-visible').checked = l ? l.visible : true;
+  $('borrar-look').classList.toggle('oculto', !l);
+  $('look-error').textContent = '';
+  pintarEditorLook();
+  mostrar('vista-look-form');
+}
+
+$('nuevo-look').addEventListener('click', () => abrirLook());
+$('volver-look').addEventListener('click', () => mostrar('vista-looks'));
+
+const opcionesProductos = () => '<option value="">Elige el producto…</option>' + productos
+  .map((p) => `<option value="${esc(p.codigo)}">${esc(p.nombre)} (${esc(p.codigo)})</option>`).join('');
+
+function pintarEditorLook() {
+  const hayFoto = !!lookFoto.url;
+  $('editor-look').classList.toggle('oculto', !hayFoto);
+  $('look-foto-texto').textContent = hayFoto ? 'Cambiar foto' : 'Elegir foto';
+  $('look-instrucciones').textContent = hayFoto
+    ? 'Toca la foto donde está cada pieza para poner un punto. Arrastra un punto para moverlo.'
+    : 'Primero elige una foto.';
+  if (hayFoto && $('look-imagen').getAttribute('src') !== lookFoto.url) $('look-imagen').src = lookFoto.url;
+  $('editor-look').querySelectorAll('.punto-editor').forEach((el) => el.remove());
+  puntos.forEach((p, i) => $('editor-look').insertAdjacentHTML('beforeend',
+    `<button type="button" class="punto-editor" data-i="${i}" style="left:${p.x}%;top:${p.y}%" aria-label="Punto ${i + 1}">${i + 1}</button>`));
+  $('lista-puntos').innerHTML = puntos.map((p, i) => `
+    <li data-i="${i}">
+      <span class="numero-punto">${i + 1}</span>
+      <select data-i="${i}" aria-label="Producto del punto ${i + 1}">${opcionesProductos()}</select>
+      <button type="button" class="enlace-simple" data-quitar-punto="${i}">Quitar</button>
+    </li>`).join('');
+  $('lista-puntos').querySelectorAll('select').forEach((sel) => { sel.value = puntos[Number(sel.dataset.i)].codigo || ''; });
+}
+
+$('lista-puntos').addEventListener('change', (e) => {
+  const sel = e.target.closest('select');
+  if (sel) puntos[Number(sel.dataset.i)].codigo = sel.value;
+});
+$('lista-puntos').addEventListener('click', (e) => {
+  const q = e.target.closest('[data-quitar-punto]');
+  if (!q) return;
+  puntos.splice(Number(q.dataset.quitarPunto), 1);
+  pintarEditorLook();
+});
+
+// Tocar la foto agrega un punto; arrastrar un punto lo mueve
+(() => {
+  const editor = $('editor-look');
+  let arrastrando = null;
+  const posicion = (e) => {
+    const r = $('look-imagen').getBoundingClientRect();
+    return {
+      x: Math.round(Math.min(98, Math.max(2, ((e.clientX - r.left) / r.width) * 100)) * 10) / 10,
+      y: Math.round(Math.min(98, Math.max(2, ((e.clientY - r.top) / r.height) * 100)) * 10) / 10,
+    };
+  };
+  editor.addEventListener('pointerdown', (e) => {
+    const punto = e.target.closest('.punto-editor');
+    if (punto) {
+      arrastrando = { i: Number(punto.dataset.i), el: punto, inicio: [e.clientX, e.clientY], movio: false };
+      punto.setPointerCapture(e.pointerId);
+      e.preventDefault();
+      return;
+    }
+    if (e.target !== $('look-imagen')) return;
+    const { x, y } = posicion(e);
+    puntos.push({ codigo: '', x, y });
+    pintarEditorLook();
+    const ultimo = $('lista-puntos').querySelector(`select[data-i="${puntos.length - 1}"]`);
+    ultimo?.focus();
+    ultimo?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  });
+  editor.addEventListener('pointermove', (e) => {
+    if (!arrastrando) return;
+    if (Math.hypot(e.clientX - arrastrando.inicio[0], e.clientY - arrastrando.inicio[1]) > 4) arrastrando.movio = true;
+    const { x, y } = posicion(e);
+    Object.assign(puntos[arrastrando.i], { x, y });
+    arrastrando.el.style.left = `${x}%`;
+    arrastrando.el.style.top = `${y}%`;
+  });
+  const soltar = () => {
+    if (!arrastrando) return;
+    if (!arrastrando.movio) $('lista-puntos').querySelector(`select[data-i="${arrastrando.i}"]`)?.focus();
+    arrastrando = null;
+  };
+  editor.addEventListener('pointerup', soltar);
+  editor.addEventListener('pointercancel', soltar);
+})();
+
+$('look-foto').addEventListener('change', async (e) => {
+  const archivo = e.target.files[0];
+  e.target.value = '';
+  if (!archivo) return;
+  try {
+    const blob = await comprimir(archivo);
+    if (lookFoto.blob) URL.revokeObjectURL(lookFoto.url);
+    else if (lookFoto.url) lookFotoAnterior = lookFoto.url;
+    lookFoto = { url: URL.createObjectURL(blob), blob };
+    if (puntos.length) aviso('Foto cambiada: revisa que los puntos sigan en su sitio.');
+    pintarEditorLook();
+  } catch (fallo) { console.error(fallo); aviso('No se pudo leer la foto.'); }
+});
+
+$('form-look').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const error = $('look-error');
+  if (!lookFoto.url) return (error.textContent = 'Elige una foto con modelo.');
+  const piezas = puntos.filter((p) => p.codigo);
+  if (!piezas.length) return (error.textContent = 'Pon al menos un punto y elige su producto.');
+  if (piezas.length < puntos.length) return (error.textContent = 'Hay puntos sin producto: elige uno o quítalos.');
+  error.textContent = '';
+  const boton = $('guardar-look');
+  boton.disabled = true; boton.textContent = 'Guardando…';
+  try {
+    const datos = { titulo: $('look-titulo').value.trim(), texto: $('look-texto').value.trim(), visible: $('look-visible').checked, piezas };
+    if (lookFoto.blob) {
+      boton.textContent = 'Subiendo foto…';
+      datos.foto = await api.subirArchivo(lookFoto.blob, `lookbook/${Date.now()}.${lookFoto.blob.type === 'image/webp' ? 'webp' : 'jpg'}`);
+    } else datos.foto = lookFoto.url;
+    const guardado = await api.guardarLook(datos, lookEditando?.id);
+    if (lookFotoAnterior && !fotosEnUso().has(lookFotoAnterior)) api.borrarFotos([lookFotoAnterior]).catch(console.error);
+    if (lookEditando) Object.assign(lookEditando, guardado);
+    else looks.unshift(guardado);
+    pintarLooksAdmin();
+    mostrar('vista-looks');
+    aviso(lookEditando ? 'Look actualizado.' : 'Look publicado.');
+  } catch (fallo) {
+    console.error(fallo);
+    error.textContent = 'No se pudo guardar. Revisa tu conexión e inténtalo de nuevo.';
+  } finally {
+    boton.disabled = false; boton.textContent = 'Guardar look';
+  }
+});
+
+$('borrar-look').addEventListener('click', async () => {
+  if (!lookEditando || !confirm('¿Borrar este look? Si solo quieres esconderlo, apaga «Mostrar en la tienda».')) return;
+  try {
+    await api.borrarLook(lookEditando.id);
+    looks = looks.filter((l) => l.id !== lookEditando.id);
+    if (lookEditando.foto && !fotosEnUso().has(lookEditando.foto)) api.borrarFotos([lookEditando.foto]).catch(console.error);
+    pintarLooksAdmin();
+    mostrar('vista-looks');
+    aviso('Look borrado.');
+  } catch (fallo) { console.error(fallo); aviso('No se pudo borrar el look.'); }
 });
 
 arrancar().catch((fallo) => {

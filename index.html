@@ -23,7 +23,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Great+Vibes&family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/estilos.css?v=cb826962">
+  <link rel="stylesheet" href="css/estilos.css?v=2ccdef98">
 </head>
 <body>
   <main>
@@ -69,13 +69,13 @@
   </main>
 
   <script type="module">
-    import { NOMBRE_TIENDA, FRASE_TIENDA, WHATSAPP, CATEGORIAS, INSTAGRAM } from './js/config.js?v=cb826962';
-    import { obtenerProductos, obtenerResenas, sesionAdmin, esc, enlace, precio, logoGuardado, ajustesGuardados } from './js/datos.js?v=cb826962';
-    import { pintarResenas } from './js/resenas.js?v=cb826962';
-    import { montarMarco, pintarCuadricula, ICONO_WHATSAPP, ICONO_INSTAGRAM, mensajeError, revelar } from './js/comun.js?v=cb826962';
-    import { mostrarEntrada } from './js/entrada.js?v=cb826962';
-    import { pintarLookbook } from './js/lookbook.js?v=cb826962';
-    import { iniciarPetalos, resolverEfecto } from './js/petalos.js?v=cb826962';
+    import { NOMBRE_TIENDA, FRASE_TIENDA, WHATSAPP, CATEGORIAS, INSTAGRAM } from './js/config.js?v=2ccdef98';
+    import { obtenerProductos, obtenerResenas, obtenerLooks, sesionAdmin, esc, enlace, precio, logoGuardado, ajustesGuardados } from './js/datos.js?v=2ccdef98';
+    import { pintarResenas } from './js/resenas.js?v=2ccdef98';
+    import { montarMarco, pintarCuadricula, ICONO_WHATSAPP, ICONO_INSTAGRAM, mensajeError, revelar } from './js/comun.js?v=2ccdef98';
+    import { mostrarEntrada } from './js/entrada.js?v=2ccdef98';
+    import { pintarLookbook } from './js/lookbook.js?v=2ccdef98';
+    import { iniciarPetalos, resolverEfecto } from './js/petalos.js?v=2ccdef98';
 
     mostrarEntrada({ forzar: new URLSearchParams(location.search).has('entrada') });
     document.querySelector('.marca-logo').src = logoGuardado();
@@ -110,15 +110,15 @@
 
     const caja = document.getElementById('destacados');
     try {
-      const [productos, admin, resenas] = await Promise.all([
-        obtenerProductos(), sesionAdmin().catch(() => null), obtenerResenas().catch(() => []),
+      const [productos, admin, resenas, looks] = await Promise.all([
+        obtenerProductos(), sesionAdmin().catch(() => null), obtenerResenas().catch(() => []), obtenerLooks().catch(() => []),
       ]);
       const disponibles = productos.filter((p) => p.disponible);
       let lista = disponibles.filter((p) => p.destacado);
       if (!lista.length) lista = disponibles.slice(0, 8);
       pintarCuadricula(caja, lista, !!admin, 'Muy pronto verás aquí nuestros productos.');
       const mapa = new Map(disponibles.map((p) => [p.codigo, p]));
-      pintarLookbook(document.getElementById('lookbook'), mapa);
+      pintarLookbook(document.getElementById('lookbook'), mapa, looks);
       pintarResenas(document.getElementById('resenas'), resenas, mapa);
       revelar();
       armarCarrusel(lista.filter((p) => p.fotos?.length).slice(0, 5));

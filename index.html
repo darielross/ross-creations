@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Inicio</title>
   <meta name="description" content="Flores, detalles y accesorios. Mira el catálogo y pide por WhatsApp.">
-  <meta name="theme-color" content="#F8BBD0">
+  <meta name="theme-color" content="#FFF7FA">
   <link rel="icon" href="img/icono.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -14,12 +14,18 @@
 </head>
 <body>
   <main>
-    <section class="portada">
-      <div class="contenedor">
-        <h1 id="titulo-tienda"></h1>
-        <p id="frase-tienda"></p>
-        <a class="boton" id="boton-whatsapp" target="_blank" rel="noopener">Escríbenos por WhatsApp</a>
+    <!-- Carrusel de portada: se llena con los productos destacados -->
+    <section class="carrusel" id="carrusel" aria-roledescription="carrusel" aria-label="Destacados">
+      <div class="carrusel-pista" id="carrusel-pista">
+        <div class="diapositiva diapositiva-marca">
+          <div class="diapositiva-texto contenedor">
+            <h1 id="titulo-tienda"></h1>
+            <p id="frase-tienda"></p>
+            <a class="boton" id="boton-whatsapp" target="_blank" rel="noopener">Escríbenos por WhatsApp</a>
+          </div>
+        </div>
       </div>
+      <div class="carrusel-puntos" id="carrusel-puntos"></div>
     </section>
 
     <section class="seccion">
@@ -38,8 +44,8 @@
 
   <script type="module">
     import { NOMBRE_TIENDA, FRASE_TIENDA, WHATSAPP, CATEGORIAS } from './js/config.js';
-    import { obtenerProductos, sesionAdmin, esc, enlace } from './js/datos.js';
-    import { montarMarco, cuadricula, ICONO_WHATSAPP, mensajeError } from './js/comun.js';
+    import { obtenerProductos, sesionAdmin, esc, enlace, precio } from './js/datos.js';
+    import { montarMarco, pintarCuadricula, ICONO_WHATSAPP, mensajeError, revelar } from './js/comun.js';
 
     montarMarco('inicio');
     document.title = NOMBRE_TIENDA;
@@ -50,21 +56,60 @@
     wa.insertAdjacentHTML('afterbegin', ICONO_WHATSAPP);
 
     document.getElementById('categorias').innerHTML = CATEGORIAS.map((c) => `
-      <a class="tarjeta-categoria" href="${enlace('categoria.html?c=' + c.slug)}">
+      <a class="tarjeta-categoria" data-revelar href="${enlace('categoria.html?c=' + c.slug)}">
         <div><strong>${esc(c.nombre)}</strong><span>${esc(c.texto)}</span></div>
         <span class="flecha" aria-hidden="true">→</span>
       </a>`).join('');
+    revelar();
 
     const caja = document.getElementById('destacados');
     try {
       const [productos, admin] = await Promise.all([obtenerProductos(), sesionAdmin().catch(() => null)]);
-      let lista = productos.filter((p) => p.disponible && p.destacado);
-      if (!lista.length) lista = productos.filter((p) => p.disponible).slice(0, 8);
-      caja.innerHTML = lista.length
-        ? cuadricula(lista, !!admin)
-        : '<p class="vacio">Muy pronto verás aquí nuestros productos.</p>';
+      const disponibles = productos.filter((p) => p.disponible);
+      let lista = disponibles.filter((p) => p.destacado);
+      if (!lista.length) lista = disponibles.slice(0, 8);
+      pintarCuadricula(caja, lista, !!admin, 'Muy pronto verás aquí nuestros productos.');
+      armarCarrusel(lista.filter((p) => p.fotos?.length).slice(0, 5));
     } catch (e) {
       mensajeError(caja, e);
+    }
+
+    // ---------- Carrusel ----------
+    function armarCarrusel(lista) {
+      const pista = document.getElementById('carrusel-pista');
+      const puntos = document.getElementById('carrusel-puntos');
+      pista.insertAdjacentHTML('beforeend', lista.map((p, i) => `
+        <a class="diapositiva" data-codigo="${esc(p.codigo)}" href="${enlace('producto.html?c=' + encodeURIComponent(p.codigo))}">
+          <img src="${esc(p.fotos[0])}" alt="" ${i ? 'loading="lazy"' : 'fetchpriority="high"'}>
+          <div class="diapositiva-texto contenedor">
+            <span class="diapositiva-marca-chica">${esc(NOMBRE_TIENDA)}</span>
+            <strong>${esc(p.nombre)}</strong>
+            <span>${precio(p.precio)} · Ver producto →</span>
+          </div>
+        </a>`).join(''));
+
+      const total = pista.children.length;
+      if (total < 2) return;
+      puntos.innerHTML = Array.from({ length: total }, (_, i) =>
+        `<button type="button" aria-label="Ir a la diapositiva ${i + 1}" aria-current="${i === 0}"></button>`).join('');
+      const botones = [...puntos.children];
+      const actual = () => Math.round(pista.scrollLeft / pista.clientWidth);
+      const ir = (i) => pista.scrollTo({ left: i * pista.clientWidth, behavior: 'smooth' });
+
+      botones.forEach((b, i) => b.addEventListener('click', () => { ir(i); reiniciar(); }));
+      pista.addEventListener('scroll', () => {
+        const i = actual();
+        botones.forEach((b, j) => b.setAttribute('aria-current', String(i === j)));
+      }, { passive: true });
+
+      // Avance automático cada 5 s; se pausa mientras la persona toca o si prefiere menos movimiento
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      let reloj;
+      const reiniciar = () => { clearInterval(reloj); reloj = setInterval(() => ir((actual() + 1) % total), 5000); };
+      ['pointerdown', 'touchstart'].forEach((ev) => pista.addEventListener(ev, () => clearInterval(reloj), { passive: true }));
+      ['pointerup', 'touchend'].forEach((ev) => pista.addEventListener(ev, reiniciar, { passive: true }));
+      document.addEventListener('visibilitychange', () => document.hidden ? clearInterval(reloj) : reiniciar());
+      reiniciar();
     }
   </script>
 </body>

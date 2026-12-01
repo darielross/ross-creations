@@ -18,6 +18,7 @@
     import { NOMBRE_TIENDA, WHATSAPP } from './js/config.js';
     import { obtenerProducto, obtenerCategorias, sesionAdmin, categoriaPorNombre, esc, precio, enlace, FOTO_VACIA } from './js/datos.js';
     import { montarMarco, ICONO_WHATSAPP } from './js/comun.js';
+    import { agregarAlPedido } from './js/interaccion.js';
 
     const codigo = new URLSearchParams(location.search).get('c');
     const contenido = document.getElementById('contenido');
@@ -46,9 +47,9 @@
 
       contenido.innerHTML = `
         <article class="ficha">
-          <div class="galeria">
+          <div class="galeria"><span class="vista-lupa" aria-hidden="true">⤢</span>
             <div class="galeria-pista" id="pista">
-              ${fotos.map((f, i) => `<img src="${esc(f)}" alt="${esc(producto.nombre)} · foto ${i + 1}" ${i ? 'loading="lazy"' : ''} width="800" height="800">`).join('')}
+              ${fotos.map((f, i) => `<img src="${esc(f)}" alt="${esc(producto.nombre)} · foto ${i + 1}" ${i ? 'loading="lazy"' : ''} width="800" height="800" data-zoom>`).join('')}
             </div>
             ${fotos.length > 1 ? `<div class="puntos" id="puntos">${fotos.map((_, i) =>
               `<button aria-label="Foto ${i + 1}" aria-current="${i === 0}"></button>`).join('')}</div>` : ''}
@@ -72,6 +73,7 @@
               </div>` : ''}
 
             <a class="boton boton-ancho" id="pedir" target="_blank" rel="noopener">${ICONO_WHATSAPP} Pedir por WhatsApp</a>
+            <button type="button" class="boton boton-claro boton-ancho" id="agregar" style="margin-top:.5rem">Agregar a mi pedido</button>
             <p class="ayuda" style="text-align:center;margin-top:.6rem">Código ${esc(producto.codigo)}</p>
             ${admin ? `<a class="boton boton-claro boton-ancho" style="margin-top:.5rem" href="admin.html#editar=${encodeURIComponent(producto.codigo)}">Editar este producto</a>` : ''}
           </div>
@@ -89,6 +91,7 @@
       };
       armarEnlace();
       campo?.addEventListener('input', armarEnlace);
+      document.getElementById('agregar').addEventListener('click', () => agregarAlPedido(producto, campo?.value || ''));
 
       // Puntos de la galería
       const pista = document.getElementById('pista');

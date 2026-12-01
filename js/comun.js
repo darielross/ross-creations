@@ -1,6 +1,8 @@
 // Partes que se repiten en todas las páginas: encabezado, menú inferior, pie y tarjetas.
 import { NOMBRE_TIENDA, WHATSAPP, CATEGORIAS } from './config.js';
 import { esc, precio, enlace, FOTO_VACIA } from './datos.js';
+import { iniciarInteraccion, revelar, registrarProductos } from './interaccion.js';
+export { revelar, registrarProductos };
 
 const ICONOS = {
   inicio: '<svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>',
@@ -43,12 +45,14 @@ export function montarMarco(pagina) {
     <nav class="nav-inferior" aria-label="Menú">
       ${enlaces.map((e) => `<a href="${enlace(e.href)}"${actual(e.clave)}>${ICONOS[e.clave]}<span>${e.texto}</span></a>`).join('')}
     </nav>`);
+
+  iniciarInteraccion();
 }
 
 export function tarjetaProducto(p) {
   const foto = p.fotos?.[0] || FOTO_VACIA;
   return `
-    <a class="tarjeta" href="${enlace('producto.html?c=' + encodeURIComponent(p.codigo))}">
+    <a class="tarjeta" data-revelar data-codigo="${esc(p.codigo)}" href="${enlace('producto.html?c=' + encodeURIComponent(p.codigo))}">
       <img src="${esc(foto)}" alt="${esc(p.nombre)}" loading="lazy" width="400" height="400">
       ${p.etiqueta ? `<span class="etiqueta" data-tipo="${esc(p.etiqueta)}">${esc(p.etiqueta)}</span>` : ''}
       <div class="info">
@@ -65,6 +69,13 @@ export function cuadricula(productos, esAdmin = false) {
     return `<div class="tarjeta-admin">${tarjetaProducto(p)}
       <a class="boton-editar" href="admin.html#editar=${encodeURIComponent(p.codigo)}">Editar</a></div>`;
   }).join('');
+}
+
+// Pinta la cuadrícula, deja lista la vista rápida y anima la aparición.
+export function pintarCuadricula(contenedor, productos, esAdmin = false, textoVacio = '') {
+  contenedor.innerHTML = productos.length ? cuadricula(productos, esAdmin) : `<p class="vacio">${textoVacio}</p>`;
+  registrarProductos(productos);
+  revelar(contenedor);
 }
 
 export function mensajeError(contenedor, error) {

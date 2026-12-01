@@ -34,7 +34,7 @@
   <script type="module">
     import { NOMBRE_TIENDA } from './js/config.js';
     import { obtenerProductos, obtenerCategorias, sesionAdmin, categoriaPorSlug, esc } from './js/datos.js';
-    import { montarMarco, cuadricula, mensajeError } from './js/comun.js';
+    import { montarMarco, pintarCuadricula, mensajeError } from './js/comun.js';
 
     const params = new URLSearchParams(location.search);
     const slug = params.get('c') || 'todos';
@@ -86,9 +86,8 @@
       else vista.sort((a, b) => String(b.creado).localeCompare(String(a.creado)));
 
       conteo.textContent = `${vista.length} ${vista.length === 1 ? 'producto' : 'productos'}`;
-      lista.innerHTML = vista.length
-        ? cuadricula(vista, esAdmin)
-        : `<p class="vacio">${productos.length ? 'No encontramos productos con esa búsqueda.' : 'Muy pronto habrá productos aquí.'}</p>`;
+      pintarCuadricula(lista, vista, esAdmin,
+        productos.length ? 'No encontramos productos con esa búsqueda.' : 'Muy pronto habrá productos aquí.');
     }
 
     chips.addEventListener('click', (e) => {

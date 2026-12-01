@@ -1,0 +1,301 @@
+// Interactividad de la tienda: animaciones, lista de pedido, vista rápida y visor de fotos.
+import { WHATSAPP } from './config.js';
+import { esc, precio, enlace, FOTO_VACIA } from './datos.js';
+
+const MOVIMIENTO_REDUCIDO = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// =============================================================
+// 1. Animación de aparición al bajar
+// =============================================================
+const observador = 'IntersectionObserver' in window && !MOVIMIENTO_REDUCIDO
+  ? new IntersectionObserver((entradas) => {
+      entradas.forEach((e) => {
+        if (!e.isIntersecting) return;
+        e.target.classList.add('revelado');
+        observador.unobserve(e.target);
+      });
+    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.05 })
+  : null;
+
+// Busca elementos con data-revelar que todavía no se han animado.
+export function revelar(raiz = document) {
+  const pendientes = raiz.querySelectorAll('[data-revelar]:not(.revelado)');
+  pendientes.forEach((el, i) => {
+    if (!observador) { el.classList.add('revelado'); return; }
+    el.style.setProperty('--retraso', `${Math.min(i % 8, 7) * 55}ms`);
+    observador.observe(el);
+  });
+}
+
+// =============================================================
+// 2. Aviso flotante
+// =============================================================
+let temporizador;
+export function aviso(texto) {
+  let caja = document.getElementById('aviso-tienda');
+  if (!caja) {
+    caja = document.createElement('div');
+    caja.id = 'aviso-tienda';
+    caja.className = 'aviso-tienda';
+    caja.setAttribute('role', 'status');
+    document.body.append(caja);
+  }
+  caja.textContent = texto;
+  caja.classList.add('visible');
+  clearTimeout(temporizador);
+  temporizador = setTimeout(() => caja.classList.remove('visible'), 2200);
+}
+
+// =============================================================
+// 3. Hojas (paneles que suben desde abajo)
+// =============================================================
+function crearHoja(id, etiqueta) {
+  const hoja = document.createElement('dialog');
+  hoja.id = id;
+  hoja.className = 'hoja';
+  hoja.setAttribute('aria-label', etiqueta);
+  hoja.innerHTML = `<div class="hoja-asa" aria-hidden="true"></div>
+    <button type="button" class="hoja-cerrar" aria-label="Cerrar">✕</button>
+    <div class="hoja-cuerpo"></div>`;
+  document.body.append(hoja);
+  hoja.querySelector('.hoja-cerrar').addEventListener('click', () => cerrarHoja(hoja));
+  // Tocar fuera del panel lo cierra
+  hoja.addEventListener('click', (e) => { if (e.target === hoja) cerrarHoja(hoja); });
+  hoja.addEventListener('cancel', (e) => { e.preventDefault(); cerrarHoja(hoja); });
+  return hoja;
+}
+
+function abrirHoja(hoja) {
+  if (hoja.open) return;
+  hoja.showModal();
+  document.documentElement.classList.add('sin-scroll');
+  requestAnimationFrame(() => hoja.classList.add('abierta'));
+}
+
+function cerrarHoja(hoja) {
+  if (!hoja.open) return;
+  hoja.classList.remove('abierta');
+  const terminar = () => {
+    hoja.close();
+    if (!document.querySelector('dialog.hoja[open]')) document.documentElement.classList.remove('sin-scroll');
+  };
+  if (MOVIMIENTO_REDUCIDO) terminar(); else setTimeout(terminar, 220);
+}
+
+// =============================================================
+// 4. Lista de pedido (se guarda en el navegador del cliente)
+// =============================================================
+const CLAVE = 'ross-pedido';
+function leerPedido() {
+  try { return JSON.parse(localStorage.getItem(CLAVE)) || []; } catch { return []; }
+}
+function guardarPedido(lista) {
+  try { localStorage.setItem(CLAVE, JSON.stringify(lista)); } catch { /* modo privado: se pierde al cerrar */ }
+  pedidoEnMemoria = lista;
+  actualizarBoton();
+}
+let pedidoEnMemoria = leerPedido();
+
+export function agregarAlPedido(producto, personalizacion = '') {
+  const lista = [...pedidoEnMemoria];
+  const nota = personalizacion.trim();
+  const igual = lista.find((x) => x.codigo === producto.codigo && x.nota === nota);
+  if (igual) igual.cantidad += 1;
+  else lista.push({
+    codigo: producto.codigo, nombre: producto.nombre, precio: Number(producto.precio),
+    foto: producto.fotos?.[0] || '', nota, cantidad: 1,
+  });
+  guardarPedido(lista);
+  const boton = document.getElementById('boton-pedido');
+  boton?.classList.remove('salto'); void boton?.offsetWidth; boton?.classList.add('salto');
+  aviso('Agregado a tu pedido');
+}
+
+function totalPedido(lista) {
+  return lista.reduce((s, x) => s + x.precio * x.cantidad, 0);
+}
+
+function actualizarBoton() {
+  const boton = document.getElementById('boton-pedido');
+  if (!boton) return;
+  const n = pedidoEnMemoria.reduce((s, x) => s + x.cantidad, 0);
+  boton.querySelector('.cantidad').textContent = n;
+  boton.classList.toggle('oculto', n === 0);
+  boton.setAttribute('aria-label', `Ver mi pedido (${n} ${n === 1 ? 'producto' : 'productos'})`);
+}
+
+let hojaPedido;
+function pintarPedido() {
+  const cuerpo = hojaPedido.querySelector('.hoja-cuerpo');
+  const lista = pedidoEnMemoria;
+  if (!lista.length) {
+    cuerpo.innerHTML = `<h2>Mi pedido</h2><p class="vacio">Tu pedido está vacío.<br>Toca «Agregar a mi pedido» en los productos que te gusten.</p>`;
+    return;
+  }
+  cuerpo.innerHTML = `
+    <h2>Mi pedido</h2>
+    <ul class="lista-pedido">
+      ${lista.map((x, i) => `
+        <li class="item-pedido">
+          <img src="${esc(x.foto || FOTO_VACIA)}" alt="" width="64" height="64">
+          <div class="item-datos">
+            <strong>${esc(x.nombre)}</strong>
+            ${x.nota ? `<small>«${esc(x.nota)}»</small>` : ''}
+            <span class="precio">${precio(x.precio * x.cantidad)}</span>
+          </div>
+          <div class="contador" role="group" aria-label="Cantidad">
+            <button type="button" data-i="${i}" data-cambio="-1" aria-label="${x.cantidad === 1 ? 'Quitar' : 'Uno menos'}">${x.cantidad === 1 ? '🗑' : '−'}</button>
+            <span>${x.cantidad}</span>
+            <button type="button" data-i="${i}" data-cambio="1" aria-label="Uno más">+</button>
+          </div>
+        </li>`).join('')}
+    </ul>
+    <div class="total-pedido"><span>Total</span><strong>${precio(totalPedido(lista))}</strong></div>
+    <a class="boton boton-ancho" id="enviar-pedido" target="_blank" rel="noopener">Enviar pedido por WhatsApp</a>
+    <button type="button" class="enlace-simple" id="vaciar-pedido">Vaciar pedido</button>`;
+
+  let texto = 'Hola, quiero hacer este pedido:\n';
+  lista.forEach((x, i) => {
+    texto += `\n${i + 1}) ${x.codigo} · ${x.nombre} × ${x.cantidad} — ${precio(x.precio * x.cantidad)}`;
+    if (x.nota) texto += `\n   Personalización: ${x.nota}`;
+  });
+  texto += `\n\nTotal: ${precio(totalPedido(lista))}`;
+  cuerpo.querySelector('#enviar-pedido').href = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(texto)}`;
+}
+
+function montarPedido() {
+  hojaPedido = crearHoja('hoja-pedido', 'Mi pedido');
+  hojaPedido.addEventListener('click', (e) => {
+    const cambio = e.target.closest('[data-cambio]');
+    if (cambio) {
+      const lista = [...pedidoEnMemoria];
+      const item = lista[Number(cambio.dataset.i)];
+      item.cantidad += Number(cambio.dataset.cambio);
+      if (item.cantidad <= 0) lista.splice(Number(cambio.dataset.i), 1);
+      guardarPedido(lista);
+      pintarPedido();
+    }
+    if (e.target.closest('#vaciar-pedido') && confirm('¿Vaciar todo el pedido?')) {
+      guardarPedido([]);
+      pintarPedido();
+    }
+  });
+
+  const boton = document.createElement('button');
+  boton.type = 'button';
+  boton.id = 'boton-pedido';
+  boton.className = 'boton-pedido oculto';
+  boton.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 7h12l-1 13H7L6 7z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg>
+    <span>Mi pedido</span><span class="cantidad">0</span>`;
+  boton.addEventListener('click', () => { pintarPedido(); abrirHoja(hojaPedido); });
+  document.body.append(boton);
+  actualizarBoton();
+
+  // Si el pedido cambia en otra pestaña
+  window.addEventListener('storage', (e) => { if (e.key === CLAVE) { pedidoEnMemoria = leerPedido(); actualizarBoton(); } });
+}
+
+// =============================================================
+// 5. Visor de fotos con zoom
+// =============================================================
+let visor;
+function montarVisor() {
+  visor = document.createElement('dialog');
+  visor.className = 'visor';
+  visor.setAttribute('aria-label', 'Foto ampliada');
+  visor.innerHTML = `<button type="button" class="visor-cerrar" aria-label="Cerrar">✕</button>
+    <div class="visor-marco"><img alt=""></div>
+    <p class="visor-ayuda">Toca la foto para acercar</p>`;
+  document.body.append(visor);
+  const marco = visor.querySelector('.visor-marco');
+  const img = visor.querySelector('img');
+  visor.querySelector('.visor-cerrar').addEventListener('click', () => visor.close());
+  visor.addEventListener('close', () => {
+    marco.classList.remove('ampliada');
+    if (!document.querySelector('dialog.hoja[open]')) document.documentElement.classList.remove('sin-scroll');
+  });
+  img.addEventListener('click', (e) => {
+    const ampliar = !marco.classList.contains('ampliada');
+    // Recordar dónde se tocó para centrar el zoom ahí
+    const r = img.getBoundingClientRect();
+    const px = (e.clientX - r.left) / r.width, py = (e.clientY - r.top) / r.height;
+    marco.classList.toggle('ampliada', ampliar);
+    if (ampliar) requestAnimationFrame(() => {
+      marco.scrollLeft = img.offsetWidth * px - marco.clientWidth / 2;
+      marco.scrollTop = img.offsetHeight * py - marco.clientHeight / 2;
+    });
+  });
+}
+
+export function abrirVisor(src, alt = '') {
+  if (!visor) montarVisor();
+  const img = visor.querySelector('img');
+  img.src = src.replace(/([?&])w=\d+/, '$1w=1600').replace(/([?&])h=\d+/, '$1h=1600');
+  img.alt = alt;
+  visor.showModal();
+  document.documentElement.classList.add('sin-scroll');
+}
+
+// =============================================================
+// 6. Vista rápida
+// =============================================================
+const productos = new Map();
+export function registrarProductos(lista) {
+  lista.forEach((p) => productos.set(p.codigo, p));
+}
+
+let hojaVista;
+export function abrirVistaRapida(p) {
+  if (!hojaVista) hojaVista = crearHoja('hoja-vista', 'Vista rápida');
+  const fotos = p.fotos?.length ? p.fotos : [FOTO_VACIA];
+  const cuerpo = hojaVista.querySelector('.hoja-cuerpo');
+  cuerpo.innerHTML = `
+    <div class="vista-galeria">
+      <div class="galeria-pista">${fotos.map((f, i) =>
+        `<img src="${esc(f)}" alt="${esc(p.nombre)} · foto ${i + 1}" data-zoom width="600" height="600">`).join('')}</div>
+      ${fotos.length > 1 ? `<span class="vista-contador">1 / ${fotos.length}</span>` : ''}
+      <span class="vista-lupa" aria-hidden="true">⤢</span>
+    </div>
+    <h2>${esc(p.nombre)}</h2>
+    <div class="precio-grande">${precio(p.precio)}</div>
+    ${p.descripcion ? `<p class="descripcion">${esc(p.descripcion)}</p>` : ''}
+    ${p.personalizable ? `<div class="campo"><label for="vista-nota">Personalización</label>
+      <input id="vista-nota" maxlength="200" placeholder="Nombre, mensaje o colores"></div>` : ''}
+    <div class="vista-botones">
+      <button type="button" class="boton boton-ancho" id="vista-agregar">Agregar a mi pedido</button>
+      <a class="boton boton-claro boton-ancho" href="${enlace('producto.html?c=' + encodeURIComponent(p.codigo))}">Ver todos los detalles</a>
+    </div>`;
+
+  const pista = cuerpo.querySelector('.galeria-pista');
+  const contador = cuerpo.querySelector('.vista-contador');
+  pista.addEventListener('scroll', () => {
+    if (contador) contador.textContent = `${Math.round(pista.scrollLeft / pista.clientWidth) + 1} / ${fotos.length}`;
+  }, { passive: true });
+  cuerpo.querySelector('#vista-agregar').addEventListener('click', () => {
+    agregarAlPedido(p, cuerpo.querySelector('#vista-nota')?.value || '');
+    cerrarHoja(hojaVista);
+  });
+  abrirHoja(hojaVista);
+  hojaVista.querySelector('.hoja-cuerpo').scrollTop = 0;
+}
+
+// =============================================================
+// Arranque
+// =============================================================
+export function iniciarInteraccion() {
+  montarPedido();
+
+  document.addEventListener('click', (e) => {
+    // Fotos ampliables
+    const foto = e.target.closest('img[data-zoom]');
+    if (foto) { abrirVisor(foto.currentSrc || foto.src, foto.alt); return; }
+
+    // Tarjetas: abrir vista rápida (con Ctrl/Cmd o clic medio se abre la página normal)
+    const tarjeta = e.target.closest('a.tarjeta[data-codigo]');
+    if (!tarjeta || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+    const p = productos.get(tarjeta.dataset.codigo);
+    if (!p) return;
+    e.preventDefault();
+    abrirVistaRapida(p);
+  });
+}

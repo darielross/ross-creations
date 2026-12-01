@@ -30,12 +30,14 @@
       </div>
     </div>
     <div class="cuadricula" id="lista"><p class="cargando">Cargando…</p></div>
+    <section class="seccion" id="lookbook"></section>
   </main>
 
   <script type="module">
     import { NOMBRE_TIENDA } from './js/config.js';
     import { obtenerProductos, obtenerCategorias, sesionAdmin, categoriaPorSlug, esc } from './js/datos.js';
-    import { montarMarco, pintarCuadricula, mensajeError } from './js/comun.js';
+    import { montarMarco, pintarCuadricula, mensajeError, revelar } from './js/comun.js';
+    import { pintarLookbook } from './js/lookbook.js';
 
     const params = new URLSearchParams(location.search);
     const slug = params.get('c') || 'todos';
@@ -65,6 +67,10 @@
       productos = todos.filter((p) => p.disponible && ids.has(p.subcategoria_id));
       pintarChips();
       pintar();
+      if (!categoria || categoria.slug === 'accesorios') {
+        pintarLookbook(document.getElementById('lookbook'), new Map(productos.map((p) => [p.codigo, p])));
+        revelar();
+      }
     } catch (e) {
       mensajeError(lista, e);
     }

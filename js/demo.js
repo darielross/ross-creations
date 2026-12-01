@@ -52,5 +52,7 @@ export const PRODUCTOS_DEMO = [
   p('DE-003', 'Set de globos', 7, 900, [dibujo('#F8BBD0', regalo('#EC407A'))]),
   p('AC-001', 'Cadena con dije de corazón', 8, 850, [dibujo('#FFF7FA', cadena('#EC407A'))], { destacado: true }),
   p('AC-002', 'Pulsera de perlas', 9, 650, [dibujo('#FCE4EC', pulsera('#FFF7FA'))]),
+  p('AC-004', 'Collar triple de perlas de colores', 8, 1200, ['img/lookbook/collar-1.webp', 'img/lookbook/collar-2.webp'], { etiqueta: 'Nuevo', destacado: true }),
+  p('AC-005', 'Pulsera de cadena dorada', 9, 650, ['img/lookbook/pulsera-1.webp', 'img/lookbook/modelo-1.webp']),
   p('AC-003', 'Pulsera navideña', 11, 700, [dibujo('#F3C6D6', pulsera('#EC407A'))], { etiqueta: 'Temporada' }),
 ];

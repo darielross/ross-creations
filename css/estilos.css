@@ -411,3 +411,49 @@ dialog.visor::backdrop { background: #141016; }
 @media (prefers-reduced-motion: no-preference) {
   .diapositiva-marca img.marca-logo { animation: flotar 5s ease-in-out infinite, brillo 3.2s ease-in-out infinite; }
 }
+
+/* =============================================================
+   Lookbook «Así se lucen»
+   ============================================================= */
+.look { display: grid; gap: 1.25rem; background: var(--negro); color: #F6EAF0; border-radius: 24px; overflow: hidden; }
+@media (min-width: 800px) { .look { grid-template-columns: 1fr 1fr; align-items: center; } }
+.look-foto { position: relative; }
+.look-foto > img { width: 100%; height: auto; display: block; }
+.look-texto { padding: 0 1.25rem 1.5rem; }
+@media (min-width: 800px) { .look-texto { padding: 2rem; } }
+.look-sobre { color: var(--rosa-logo); font-size: 0.8rem; font-weight: 800; letter-spacing: 0.25em; text-transform: uppercase; }
+.look-texto h2 { font-size: 1.8rem; margin: 0.35rem 0 0.4rem; color: var(--blanco); }
+.look-texto p { margin: 0 0 1rem; color: #D9C6CF; }
+.look-piezas { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.look-piezas button {
+  width: 100%; display: grid; grid-template-columns: 56px 1fr auto; align-items: center; gap: 0.75rem;
+  padding: 0.5rem; border-radius: 14px; border: 1px solid rgba(247, 139, 184, 0.3); background: rgba(255, 255, 255, 0.04);
+  color: inherit; font: inherit; text-align: left; cursor: pointer; transition: background 0.2s, transform 0.15s;
+}
+.look-piezas button:active { transform: scale(0.98); }
+@media (hover: hover) { .look-piezas button:hover { background: rgba(247, 139, 184, 0.12); } }
+.look-piezas img { width: 56px; height: 56px; border-radius: 10px; object-fit: cover; }
+.look-piezas span { display: grid; color: var(--rosa-logo); font-weight: 800; font-size: 0.92rem; }
+.look-piezas strong { color: var(--blanco); font-weight: 700; }
+.look-piezas i { font-style: normal; color: var(--rosa-logo); font-size: 1.2rem; padding-right: 0.4rem; }
+
+/* Puntos sobre la foto */
+.punto {
+  position: absolute; width: 30px; height: 30px; margin: -15px 0 0 -15px; padding: 0; border: 0; border-radius: 50%;
+  background: rgba(255, 255, 255, 0.92); box-shadow: 0 0 0 3px rgba(247, 139, 184, 0.9), 0 4px 12px rgba(0,0,0,0.35); cursor: pointer;
+}
+.punto::before { content: '+'; position: absolute; inset: 0; display: grid; place-items: center; font: 800 1.15rem/1 var(--fuente-texto); color: var(--negro); }
+@media (prefers-reduced-motion: no-preference) {
+  .punto::after { content: ''; position: absolute; inset: -3px; border-radius: 50%; border: 2px solid var(--rosa-logo);
+    animation: latido 2s ease-out infinite; animation-delay: calc(var(--i) * 0.6s); }
+  @keyframes latido { 0% { transform: scale(1); opacity: 0.9; } 100% { transform: scale(2.3); opacity: 0; } }
+}
+.punto-etiqueta {
+  position: absolute; top: 50%; transform: translateY(-50%); white-space: nowrap; pointer-events: none;
+  display: grid; padding: 0.35rem 0.7rem; border-radius: 10px; background: rgba(17, 16, 20, 0.85); color: var(--blanco);
+  font: 700 0.8rem var(--fuente-texto); text-align: left; backdrop-filter: blur(4px);
+}
+.punto-etiqueta b { color: var(--rosa-logo); font-weight: 800; }
+.punto-etiqueta.derecha { left: calc(100% + 10px); }
+.punto-etiqueta.izquierda { right: calc(100% + 10px); }
+.punto-etiqueta.arriba { top: auto; bottom: calc(100% + 8px); transform: none; right: -6px; }

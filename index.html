@@ -44,6 +44,10 @@
     </section>
 
     <section class="seccion">
+      <div class="contenedor" id="lookbook"></div>
+    </section>
+
+    <section class="seccion">
       <div class="contenedor">
         <div class="seccion-titulo"><h2>Destacados</h2></div>
         <div class="cuadricula" id="destacados"><p class="cargando">Cargando…</p></div>
@@ -56,6 +60,7 @@
     import { obtenerProductos, sesionAdmin, esc, enlace, precio, logoGuardado } from './js/datos.js';
     import { montarMarco, pintarCuadricula, ICONO_WHATSAPP, ICONO_INSTAGRAM, mensajeError, revelar } from './js/comun.js';
     import { mostrarEntrada } from './js/entrada.js';
+    import { pintarLookbook } from './js/lookbook.js';
     import { iniciarPetalos } from './js/petalos.js';
 
     mostrarEntrada({ forzar: new URLSearchParams(location.search).has('entrada') });
@@ -86,6 +91,8 @@
       let lista = disponibles.filter((p) => p.destacado);
       if (!lista.length) lista = disponibles.slice(0, 8);
       pintarCuadricula(caja, lista, !!admin, 'Muy pronto verás aquí nuestros productos.');
+      pintarLookbook(document.getElementById('lookbook'), new Map(disponibles.map((p) => [p.codigo, p])));
+      revelar();
       armarCarrusel(lista.filter((p) => p.fotos?.length).slice(0, 5));
     } catch (e) {
       mensajeError(caja, e);
